@@ -15,8 +15,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: npm install
-      - run: npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+      - run: npm install --legacy-peer-deps
+      - run: npm install --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
       - run: npm run build
       - run: |
           [ -d android ] || npx cap add android
