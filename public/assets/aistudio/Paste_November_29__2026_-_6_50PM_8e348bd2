@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1013">
+<title>Gustzy Official — Business Suite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f4f6;--surface:#fff;--ink:#111318;--ink2:#2b303a;--mut:#667085;--line:#e3e6eb;--line2:#eef0f4;
+  --gold:#c9a02a;--gold2:#e1bf55;--golddeep:#8a6a0b;--goldsoft:#f8f1d9;
+  --night:#0e1013;--night2:#171a1f;--night3:#232830;
+  --ok:#167a3e;--okbg:#e6f5ec;--bad:#b3261e;--badbg:#fdeceb;--info:#1f4fd1;--infobg:#e9effd;--warn:#9a5b06;--warnbg:#fdf2de;--vio:#5b34c4;--viobg:#efe9fc;--neu:#475467;--neubg:#eef0f3;
+  --r:10px;--nav:60px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cut{clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%)}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--gold);z-index:400;transition:width .3s}
+
+/* ---------- login ---------- */
+.login{min-height:100vh;display:grid;grid-template-columns:1.05fr 1fr}
+.lb{background:var(--night);color:#fff;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.lb:before{content:"";position:absolute;right:-120px;top:-120px;width:460px;height:460px;background:var(--gold);opacity:.07;clip-path:polygon(0 0,100% 0,100% 100%,30% 100%,0 70%)}
+.lb:after{content:"";position:absolute;left:-80px;bottom:-140px;width:420px;height:420px;border:1px solid rgba(201,160,42,.28);transform:rotate(18deg)}
+.lb .mk{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.lb .mk img{width:52px;height:52px;border-radius:10px;object-fit:cover}
+.lb .mono{width:52px;height:52px;background:var(--gold);color:var(--night);font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;clip-path:polygon(0 0,70% 0,100% 30%,100% 100%,0 100%)}
+.lb .mk b{font-size:17px;letter-spacing:.2px}
+.lb h1{font-size:34px;line-height:1.18;font-weight:800;max-width:460px;letter-spacing:-.6px;position:relative;z-index:1}
+.lb p{color:#a5acb8;max-width:420px;margin-top:14px;font-size:15px;position:relative;z-index:1}
+.lb ul{list-style:none;margin-top:28px;position:relative;z-index:1;display:grid;gap:12px}
+.lb li{display:flex;gap:12px;align-items:flex-start;color:#d3d7de;font-size:14px}
+.lb li i{width:8px;height:8px;background:var(--gold);margin-top:7px;flex:none;transform:rotate(45deg)}
+.lb small{color:#6f7785;position:relative;z-index:1}
+.lf{display:flex;align-items:center;justify-content:center;padding:32px;background:var(--surface)}
+.lf form{width:100%;max-width:372px}
+.lf h2{font-size:26px;font-weight:800;letter-spacing:-.4px}
+.lf .sub{color:var(--mut);margin:6px 0 26px}
+@media(max-width:860px){.login{grid-template-columns:1fr}.lb{padding:26px 22px 28px}.lb h1{font-size:23px;margin-top:22px}.lb p,.lb ul,.lb small{display:none}.lf{align-items:flex-start;padding:28px 22px}}
+
+/* ---------- form ---------- */
+label.f{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);margin:0 0 6px}
+.in,select.in,textarea.in{width:100%;height:42px;padding:0 12px;border:1px solid #cfd4dc;border-radius:8px;background:#fff;outline:none;transition:border-color .15s,box-shadow .15s}
+textarea.in{height:auto;min-height:76px;padding:10px 12px;resize:vertical;line-height:1.5}
+select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23667085' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
+.in:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,160,42,.2)}
+.in::placeholder{color:#98a1b0}
+.fg{margin-bottom:16px}
+.hint{font-size:12px;color:var(--mut);margin-top:5px}
+.row{display:grid;gap:14px}.r2{grid-template-columns:1fr 1fr}.r3{grid-template-columns:1fr 1fr 1fr}.r4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:700px){.r2,.r3,.r4{grid-template-columns:1fr}.r2.keep{grid-template-columns:1fr 1fr}}
+.pw{position:relative}.pw button{position:absolute;right:4px;top:4px;height:34px;padding:0 10px;border:0;background:none;color:var(--mut);font-weight:600;cursor:pointer;font-size:12.5px}
+.chk{display:flex;align-items:center;gap:9px;font-size:14px;min-height:42px}
+.chk input{width:18px;height:18px;accent-color:var(--gold)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;border:1px solid #cfd4dc;background:#fff;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s;white-space:nowrap;color:var(--ink)}
+.btn:hover{background:#f7f8fa;border-color:#b9c0cb}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:var(--night);font-weight:700;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%);border-radius:8px 0 8px 8px}
+.btn.pri:hover{background:var(--gold2);border-color:var(--gold2)}
+.btn.dark{background:var(--night);border-color:var(--night);color:#fff}
+.btn.dark:hover{background:var(--night3)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--line2)}
+.btn.danger{color:var(--bad);border-color:#f0c4c1}
+.btn.danger:hover{background:var(--badbg)}
+.btn.sm{height:32px;padding:0 11px;font-size:13px;border-radius:7px}
+.btn.block{width:100%;height:44px}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.err{background:var(--badbg);color:var(--bad);border-radius:8px;padding:10px 12px;margin-bottom:16px;font-size:13.5px;display:none;border-left:3px solid var(--bad)}
+.err.show{display:block}
+
+/* ---------- shell ---------- */
+.side{position:fixed;inset:0 auto 0 0;width:256px;background:var(--night);color:#b4bac5;display:flex;flex-direction:column;z-index:60;transition:transform .25s}
+.side .lg{padding:20px 18px;display:flex;align-items:center;gap:12px}
+.side .lg img{width:40px;height:40px;border-radius:9px;object-fit:cover}
+.side .lg .mono{width:40px;height:40px;background:var(--gold);color:var(--night);font-weight:800;display:flex;align-items:center;justify-content:center;clip-path:polygon(0 0,70% 0,100% 30%,100% 100%,0 100%)}
+.side .lg b{color:#fff;font-size:15px;display:block;line-height:1.25}
+.side .lg span{font-size:12px;color:#7f8794}
+.side nav{flex:1;overflow:auto;padding:6px 12px 12px}
+.side .sec{font-size:12px;color:#6c7380;padding:18px 10px 6px;font-weight:600}
+.nv{display:flex;align-items:center;gap:12px;padding:0 12px;height:40px;border-radius:8px;color:#b4bac5;cursor:pointer;font-weight:500;margin-bottom:2px;position:relative}
+.nv:hover{background:var(--night2);color:#fff}
+.nv.on{background:var(--night3);color:#fff;font-weight:600}
+.nv.on:before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:4px;background:var(--gold);clip-path:polygon(0 0,100% 18%,100% 82%,0 100%)}
+.nv.on svg{color:var(--gold2)}
+.side .me{padding:14px 16px;border-top:1px solid #20242b;display:flex;align-items:center;gap:11px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--goldsoft);color:var(--golddeep);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none;font-size:14px}
+.side .me b{color:#fff;font-size:13.5px;display:block;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:118px}
+.side .me span{font-size:12px;color:#7f8794}
+.side .me .ic{margin-left:auto;display:flex;gap:2px}
+.side .me a{padding:7px;border-radius:7px;color:#9aa1ad}
+.side .me a:hover{background:var(--night3);color:#fff}
+.main{margin-left:256px;min-height:100vh}
+.top{display:none}
+.ov{display:none;position:fixed;inset:0;background:rgba(8,9,11,.55);z-index:50}
+#view{padding:30px 36px 80px;max-width:1360px}
+.bnav{display:none}
+@media(max-width:960px){
+  .side{transform:translateX(-100%);width:286px}.side.open{transform:none}.ov.show{display:block}.main{margin-left:0}
+  .top{display:flex;position:sticky;top:0;z-index:40;background:var(--night);color:#fff;padding:0 14px;height:54px;align-items:center;gap:12px}
+  .top .t{font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top button{background:none;border:0;color:#fff;padding:6px;cursor:pointer;display:flex}
+  #view{padding:18px 16px calc(var(--nav) + 34px)}
+  .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;height:var(--nav);background:var(--surface);border-top:1px solid var(--line);z-index:45;padding-bottom:env(safe-area-inset-bottom)}
+  .bnav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--mut)}
+  .bnav a.on{color:var(--ink)}
+  .bnav a.on svg{color:var(--golddeep)}
+  .bnav a.on:after{content:"";width:18px;height:3px;background:var(--gold);margin-top:1px}
+}
+
+/* ---------- page ---------- */
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+.ph h1{font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.2}
+.ph .sub{color:var(--mut);margin-top:3px}
+@media(max-width:700px){.ph h1{font-size:22px}.ph .acts .btn{height:38px}}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:18px}
+.card>h3,.card .ch h3{font-size:15px;font-weight:700;letter-spacing:-.1px}
+.card .ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
+.card.flush{padding:0;overflow:hidden}
+.card.flush .ch{padding:18px 20px 0}
+.sub{color:var(--mut);font-size:13.5px}
+.mut{color:var(--mut)}.sm{font-size:12.5px}.num{text-align:right;white-space:nowrap}
+.hero{background:var(--night);color:#fff;padding:26px 28px;margin-bottom:18px;display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:end;position:relative;clip-path:polygon(0 0,calc(100% - 28px) 0,100% 28px,100% 100%,0 100%)}
+.hero:after{content:"";position:absolute;right:0;top:0;width:28px;height:28px;background:var(--gold)}
+.hero .l{color:#9aa1ad;font-size:13.5px}
+.hero .big{font-size:38px;font-weight:800;letter-spacing:-1.2px;line-height:1.15;margin:4px 0 6px}
+.hero .r{display:grid;gap:10px;border-left:1px solid #2a2f37;padding-left:24px}
+.hero .r div{display:flex;justify-content:space-between;gap:12px;color:#c9ced7;font-size:13.5px}
+.hero .r b{color:#fff;font-weight:700}
+.hero .r .bad b{color:#ff9c95}
+@media(max-width:800px){.hero{grid-template-columns:1fr;padding:22px 20px}.hero .big{font-size:30px}.hero .r{border-left:0;padding-left:0;border-top:1px solid #2a2f37;padding-top:14px}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin-bottom:18px}
+.stat{padding:18px 20px;border-right:1px solid var(--line)}
+.stat:last-child{border-right:0}
+.stat span{font-size:13px;color:var(--mut)}
+.stat b{display:block;font-size:21px;font-weight:800;letter-spacing:-.4px;margin-top:2px;word-break:break-word}
+.stat small{font-size:12.5px;color:var(--mut)}
+@media(max-width:900px){.stats{grid-template-columns:1fr 1fr}.stat:nth-child(2){border-right:0}.stat:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+.grid2{display:grid;grid-template-columns:1.7fr 1fr;gap:18px}
+@media(max-width:1060px){.grid2{grid-template-columns:1fr}}
+.tools{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.search{position:relative;flex:1;min-width:200px}
+.search svg{position:absolute;left:12px;top:12px;color:#98a1b0}
+.search .in{padding-left:38px}
+.pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:14px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{height:34px;padding:0 13px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:13px;color:var(--ink2);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.pill i{font-style:normal;font-size:12px;color:var(--mut);font-weight:600}
+.pill.on{background:var(--night);color:#fff;border-color:var(--night)}
+.pill.on i{color:var(--gold2)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.t{width:100%;border-collapse:collapse}
+table.t th{text-align:left;font-size:12.5px;color:var(--mut);font-weight:600;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fafbfc}
+table.t td{padding:13px 14px;border-bottom:1px solid var(--line2);vertical-align:middle}
+table.t tr:last-child td{border-bottom:0}
+table.t tr.cl{cursor:pointer}table.t tr.cl:hover td{background:#fafbfc}
+table.t .st{font-weight:700}
+.cards{display:none}
+.mc{padding:14px 16px;border-bottom:1px solid var(--line2);cursor:pointer;display:grid;gap:4px}
+.mc:last-child{border-bottom:0}
+.mc .a{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.mc .b{display:flex;justify-content:space-between;gap:10px;color:var(--mut);font-size:13px}
+@media(max-width:760px){.dsk{display:none}.cards{display:block}}
+.bd{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:6px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.bd:before{content:"";width:6px;height:6px;background:currentColor;transform:rotate(45deg)}
+.bd.Draft{background:var(--neubg);color:var(--neu)}.bd.Sent{background:var(--infobg);color:var(--info)}.bd.Partial{background:var(--warnbg);color:var(--warn)}
+.bd.Paid,.bd.Accepted,.bd.on{background:var(--okbg);color:var(--ok)}.bd.Overdue,.bd.Rejected{background:var(--badbg);color:var(--bad)}
+.bd.Cancelled,.bd.off{background:var(--neubg);color:var(--neu)}.bd.Converted{background:var(--viobg);color:var(--vio)}
+.empty{text-align:center;color:var(--mut);padding:42px 16px}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+.alert{background:var(--warnbg);color:#6d4207;border-radius:8px;padding:12px 14px;margin-bottom:18px;font-size:13.5px;border-left:3px solid var(--gold);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.alert a{font-weight:700;text-decoration:underline}
+.ul{list-style:none}
+.ul li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line2);cursor:pointer}
+.ul li:last-child{border:0;padding-bottom:0}
+.ul li:hover b{text-decoration:underline}
+.leg{display:flex;gap:16px;font-size:12.5px;color:var(--mut)}
+.leg i{display:inline-block;width:10px;height:10px;transform:rotate(45deg);margin-right:7px}
+.sk{background:linear-gradient(90deg,#eceef2 25%,#f6f7f9 50%,#eceef2 75%);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:8px}
+@keyframes sk{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}.dr .dp,.md{animation:none!important}}
+
+/* ---------- modal & drawer ---------- */
+.mo{position:fixed;inset:0;background:rgba(8,9,11,.55);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:28px 14px;overflow:auto}
+.md{background:#fff;border-radius:12px;width:100%;max-width:540px;animation:pop .16s ease-out;display:flex;flex-direction:column}
+.md.m{max-width:700px}.md.w{max-width:980px}
+@keyframes pop{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.mh{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--line)}
+.mh h3{font-size:17px;font-weight:700}
+.mh a{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--mut);font-size:22px;line-height:1}
+.mh a:hover{background:var(--line2)}
+.mb{padding:22px}
+.mf{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;background:#fafbfc;border-radius:0 0 12px 12px}
+@media(max-width:700px){
+  .mo{padding:0;align-items:flex-end}
+  .md,.md.m,.md.w{max-width:none;border-radius:16px 16px 0 0;max-height:94vh}
+  .mb{padding:18px 16px;overflow:auto;-webkit-overflow-scrolling:touch}
+  .mh{padding:14px 16px}.mf{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-radius:0}
+  .mf .btn{flex:1}
+}
+.mo.dr{padding:0;justify-content:flex-end;align-items:stretch}
+.dr .dp{background:#fff;width:100%;max-width:640px;display:flex;flex-direction:column;animation:slide .2s ease-out;height:100%}
+@keyframes slide{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+.dp .dh{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.dp .dh .n{font-size:20px;font-weight:800;letter-spacing:-.4px}
+.dp .db{flex:1;overflow:auto;padding:20px 22px;-webkit-overflow-scrolling:touch}
+.dp .df{padding:12px 22px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fafbfc;display:grid;gap:10px}
+.dp .df .r1{display:flex;gap:10px}.dp .df .r1 .btn{flex:1}
+.dp .df .r2s{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:700px){.dp .dh,.dp .db{padding-left:16px;padding-right:16px}.dp .df{padding-left:16px;padding-right:16px}}
+.sumbar{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+.sumbar div{padding:12px 14px;border-right:1px solid var(--line)}
+.sumbar div:last-child{border-right:0}
+.sumbar span{font-size:12.5px;color:var(--mut);display:block}
+.sumbar b{font-size:16px;font-weight:800;letter-spacing:-.3px}
+.prog{height:6px;background:var(--line2);border-radius:9px;overflow:hidden;margin-bottom:20px}
+.prog div{height:100%;background:var(--gold)}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:8px 14px;font-size:14px;margin-bottom:6px}
+.kv span{color:var(--mut)}
+.sech{font-size:14px;font-weight:700;margin:22px 0 10px}
+.tot{margin-left:auto;max-width:330px;margin-top:14px}
+.tot div{display:flex;justify-content:space-between;padding:5px 0;gap:12px}
+.tot .g{border-top:2px solid var(--ink);margin-top:6px;padding-top:10px;font-weight:800;font-size:17px}
+.pay{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line2)}
+.pay:last-child{border:0}
+
+/* ---------- items editor ---------- */
+.items{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ir{display:grid;grid-template-columns:minmax(0,3fr) 78px 92px 140px 128px 34px;gap:8px;padding:10px;border-bottom:1px solid var(--line2);align-items:start}
+.ir:last-child{border-bottom:0}
+.ir.hd{background:#fafbfc;font-size:12.5px;font-weight:600;color:var(--mut);padding:9px 10px;align-items:center}
+.ir textarea.in{min-height:42px;height:42px;padding-top:10px}
+.ir .amt{height:42px;display:flex;align-items:center;justify-content:flex-end;font-weight:700}
+.ir .x{height:42px;background:none;border:0;color:#b4bcc8;font-size:22px;cursor:pointer;border-radius:8px}
+.ir .x:hover{background:var(--badbg);color:var(--bad)}
+.ir .lb2{display:none;font-size:12px;color:var(--mut);margin-bottom:4px}
+@media(max-width:760px){
+  .ir.hd{display:none}
+  .ir{grid-template-columns:1fr 1fr 1fr;gap:10px;padding:14px 12px}
+  .ir>:first-child{grid-column:1/-1}
+  .ir .lb2{display:block}
+  .ir .pcol{grid-column:span 1}
+  .ir .amt{grid-column:1/3;justify-content:flex-start}
+  .ir .x{justify-self:end}
+}
+.summ{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.summ div{display:flex;justify-content:space-between;padding:4px 0;gap:12px}
+.summ .g{border-top:2px solid var(--ink);margin-top:6px;padding-top:10px;font-weight:800;font-size:18px}
+
+/* ---------- preview / print ---------- */
+#pv{position:fixed;inset:0;z-index:300;background:#d8dbe0;display:flex;flex-direction:column}
+.pvbar{background:var(--night);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 14px;flex-wrap:wrap}
+.pvbar b{font-size:15px;margin-right:auto;padding-left:4px}
+.pvbar .btn{height:36px;font-size:13px}
+.pvbar .btn:not(.pri){background:transparent;color:#fff;border-color:#3a414c}
+.pvbar .btn:not(.pri):hover{background:var(--night3)}
+.pvwrap{flex:1;overflow:auto;padding:18px 12px 40px;-webkit-overflow-scrolling:touch}
+.paper{width:794px;margin:0 auto;background:#fff;min-height:1000px;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#222;box-shadow:0 2px 14px rgba(0,0,0,.22);padding-bottom:24px}
+.paper table{border-collapse:collapse}
+.paper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pvtip{max-width:794px;margin:0 auto 12px;font-size:12.5px;color:#4a5262}
+@media print{
+  body.pv-open #root,body.pv-open #modals,body.pv-open #toasts,body.pv-open #bar,.pvbar,.pvtip{display:none!important}
+  body.pv-open{background:#fff!important;height:auto}
+  #pv{position:static!important;background:#fff!important;display:block!important}
+  .pvwrap{padding:0!important;overflow:visible!important}
+  .paper{zoom:1!important;box-shadow:none!important;margin:0!important;width:100%!important;min-height:0!important}
+  @page{size:A4;margin:10mm}
+}
+
+#toasts{position:fixed;right:18px;bottom:18px;z-index:500;display:flex;flex-direction:column;gap:8px;max-width:calc(100vw - 32px)}
+.ts{background:var(--night);color:#fff;padding:12px 16px;border-radius:8px;font-size:14px;border-left:4px solid var(--gold);animation:pop .18s;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+.ts.err{border-left-color:#ff6b61}.ts.ok{border-left-color:#4ec27a}
+@media(max-width:960px){#toasts{right:12px;left:12px;bottom:calc(var(--nav) + 12px)}}
+.lnk{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:9px;font-weight:600;margin-bottom:9px}
+.lnk:hover{background:#fafbfc;border-color:var(--gold)}
+.logo-prev{width:104px;height:104px;border-radius:12px;background:var(--night);object-fit:contain;border:1px solid var(--line);flex:none}
+.chk-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line2)}
+.chk-row:last-child{border:0}
+.chk-row .d{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:none;margin-top:1px}
+.chk-row .d.y{background:var(--okbg);color:var(--ok)}.chk-row .d.n{background:var(--badbg);color:var(--bad)}
+.chk-row small{display:block;color:var(--mut);word-break:break-word}
+.splash{min-height:100vh;display:flex;align-items:center;justify-content:center;color:var(--mut)}
+.setnav{display:flex;gap:6px;margin-bottom:18px;overflow-x:auto;scrollbar-width:none}
+.grp{margin-bottom:22px}
+.grp>h4{font-size:13.5px;font-weight:700;margin-bottom:8px;color:var(--ink2)}
+.svc{display:flex;justify-content:space-between;gap:16px;padding:14px 16px;border-bottom:1px solid var(--line2);align-items:flex-start}
+.svc:last-child{border:0}
+.svc .p{font-weight:800;white-space:nowrap}
+.bar2{height:8px;background:var(--line2);border-radius:9px;margin-top:6px;overflow:hidden}
+.bar2 div{height:100%;background:var(--gold)}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="root"><div class="splash">Memuat…</div></div>
+<div id="modals"></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+/* ============================ STATE & UTIL ============================ */
+const S = { token: null, user: null, cfg: {}, logo: '', page: 'dashboard', nav: 0, weak: false, clients: null, services: null, f: {}, users: [] };
+const mem = {};
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return mem[k] || null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { delete mem[k]; } }
+};
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const rp = n => { n = Math.round(Number(n) || 0); return (n < 0 ? '-' : '') + (S.cfg.CurrencySymbol || 'Rp') + ' ' + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+const short = n => { n = Math.round(n); if (n >= 1e9) return +(n / 1e9).toFixed(1) + ' M'; if (n >= 1e6) return +(n / 1e6).toFixed(1) + ' jt'; if (n >= 1e3) return Math.round(n / 1e3) + ' rb'; return String(n); };
+const fdate = s => { if (!s) return '-'; const p = String(s).slice(0, 10).split('-'); return p.length === 3 ? (+p[2]) + ' ' + MONTHS[+p[1] - 1].slice(0, 3) + ' ' + p[0] : s; };
+const mlabel = k => { const p = k.split('-'); return MONTHS[+p[1] - 1].slice(0, 3) + " '" + p[0].slice(2); };
+const z2 = n => ('0' + n).slice(-2);
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate()); };
+const addDays = (s, n) => { const p = s.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10); };
+const STX = { Draft: 'Draft', Sent: 'Terkirim', Partial: 'Dibayar sebagian', Paid: 'Lunas', Overdue: 'Jatuh tempo', Cancelled: 'Dibatalkan', Accepted: 'Disetujui', Rejected: 'Ditolak', Converted: 'Jadi invoice' };
+const badge = s => `<span class="bd ${esc(s)}">${esc(STX[s] || s)}</span>`;
+const I = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  quote: '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.5a6.5 6.5 0 0 1 3 5.5"/>',
+  box: '<path d="m12 2.5 8.5 4.7v9.6L12 21.5l-8.5-4.7V7.2z"/><path d="M12 12 3.8 7.4M12 12l8.2-4.6M12 12v9.5"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  shield: '<path d="M12 21s7.5-3.6 7.5-9.5V5.5L12 3 4.5 5.5v6C4.5 17.400 12 21 12 21z"/>',
+  act: '<path d="M3 12h4l3 8 4-16 3 8h4"/>',
+  set: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.800l-.1-.1a1.700 1.700 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.1a2 2 0 1 1-2.800-2.800l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.800-2.800l.1.1a1.700 1.700 0 0 0 1.800.3H9a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.800 2.800l-.1.1a1.700 1.700 0 0 0-.3 1.800V9a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.300-4.300"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>'
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n] || ''}</svg>`;
+
+function busy(d) { busy.n = Math.max(0, (busy.n || 0) + d); const b = $('#bar'); if (!b) return; b.style.width = busy.n ? '72%' : '100%'; if (!busy.n) setTimeout(() => { if (!busy.n && b) b.style.width = '0'; }, 250); }
+function toast(msg, type) { const t = document.createElement('div'); t.className = 'ts ' + (type || ''); t.textContent = msg; $('#toasts').appendChild(t); setTimeout(() => t.remove(), type === 'err' ? 7000 : 3200); }
+
+function call(action, payload) {
+  busy(1);
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(res => {
+        busy(-1);
+        if (res && res.ok) return resolve(res.data);
+        const msg = (res && res.error) || 'Terjadi kesalahan pada server.';
+        if (msg === 'SESSION_EXPIRED') { doLogout(true); return reject(new Error('Sesi berakhir. Masuk kembali untuk melanjutkan.')); }
+        reject(new Error(msg));
+      })
+      .withFailureHandler(err => { busy(-1); reject(new Error(err && err.message ? err.message : 'Koneksi gagal. Periksa internet lalu coba lagi.')); })
+      .api(action, S.token, payload || {});
+  });
+}
+const guard = p => p.catch(e => { toast(e.message, 'err'); throw e; });
+
+/* ---- view helpers: semua render lewat sini agar aman dari balapan navigasi ---- */
+function setView(html, tk) {
+  if (tk !== undefined && tk !== S.nav) return false;
+  const v = $('#view');
+  if (!v) return false;
+  v.innerHTML = html;
+  return true;
+}
+const stale = tk => tk !== S.nav || !$('#view');
+const head = (title, sub, actions) => `<div class="ph"><div><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${actions ? `<div class="acts">${actions}</div>` : ''}</div>`;
+const skeleton = () => `<div class="sk" style="height:34px;width:220px;margin-bottom:22px"></div><div class="sk" style="height:130px;margin-bottom:18px"></div><div class="sk" style="height:260px"></div>`;
+
+/* ---- modal / drawer ---- */
+function modal(title, body, foot, cls) {
+  const el = document.createElement('div');
+  el.className = 'mo';
+  el.innerHTML = `<div class="md ${cls || ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="mh"><h3>${esc(title)}</h3><a data-act="close" aria-label="Tutup" role="button">&times;</a></div><div class="mb">${body}</div>${foot ? `<div class="mf">${foot}</div>` : ''}</div>`;
+  el.addEventListener('mousedown', e => { el._d = e.target === el; });
+  el.addEventListener('mouseup', e => { if (e.target === el && el._d) el.remove(); el._d = false; });
+  $('#modals').appendChild(el);
+  return el;
+}
+function drawer(inner) {
+  const el = document.createElement('div');
+  el.className = 'mo dr';
+  el.innerHTML = `<div class="dp" role="dialog" aria-modal="true">${inner}</div>`;
+  el.addEventListener('mousedown', e => { el._d = e.target === el; });
+  el.addEventListener('mouseup', e => { if (e.target === el && el._d) el.remove(); el._d = false; });
+  $('#modals').appendChild(el);
+  return el;
+}
+const closeAll = () => { const m = $('#modals'); if (m) m.innerHTML = ''; };
+const errBox = (el, msg) => { const b = $('.err', el); if (b) { b.textContent = msg; b.classList.add('show'); } else toast(msg, 'err'); };
+
+/* ============================ AUTH ============================ */
+async function boot() {
+  S.token = store.get('gz_token');
+  if (S.token) { try { await enter(); return; } catch (e) { S.token = null; store.del('gz_token'); } }
+  showLogin();
+}
+
+async function showLogin() {
+  $('#root').innerHTML = '<div class="splash">Memuat…</div>';
+  let info = { name: 'Gustzy Official', tagline: '', logo: '' };
+  try { info = await new Promise((res, rej) => google.script.run.withSuccessHandler(r => r && r.ok ? res(r.data) : rej()).withFailureHandler(rej).api('publicInfo', null, {})); } catch (e) {}
+  $('#root').innerHTML = `
+  <div class="login">
+    <div class="lb">
+      <div class="mk">${info.logo ? `<img src="${info.logo}" alt="">` : `<div class="mono">GO</div>`}<b>${esc(info.name)}</b></div>
+      <div>
+        <h1>Tagihan, penawaran, dan pembayaran proyek dalam satu tempat.</h1>
+        <p>${esc(info.tagline || 'Web, aplikasi, dan sistem kasir untuk klien Anda.')}</p>
+        <ul><li><i></i>Invoice dan penawaran bernomor otomatis</li><li><i></i>PDF siap kirim lewat email atau WhatsApp</li><li><i></i>Cicilan, DP, dan jatuh tempo terpantau</li></ul>
+      </div>
+      <small>&copy; ${new Date().getFullYear()} ${esc(info.name)}</small>
+    </div>
+    <div class="lf">
+      <form id="lf" autocomplete="on">
+        <h2>Masuk</h2>
+        <p class="sub">Gunakan akun dari administrator Anda.</p>
+        <div class="err" id="le" role="alert"></div>
+        <div class="fg"><label class="f" for="lu">Username</label><input class="in" id="lu" autocomplete="username" autocapitalize="none" autocorrect="off" required></div>
+        <div class="fg"><label class="f" for="lp">Password</label><div class="pw"><input class="in" id="lp" type="password" autocomplete="current-password" required><button type="button" id="lt">Tampilkan</button></div></div>
+        <button class="btn pri block" id="lb" type="submit">Masuk</button>
+      </form>
+    </div>
+  </div>`;
+  $('#lt').addEventListener('click', () => { const p = $('#lp'), s = p.type === 'password'; p.type = s ? 'text' : 'password'; $('#lt').textContent = s ? 'Sembunyikan' : 'Tampilkan'; });
+  $('#lf').addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = $('#lb'), er = $('#le');
+    b.disabled = true; b.textContent = 'Memeriksa…'; er.classList.remove('show');
+    try {
+      const r = await call('login', { username: $('#lu').value, password: $('#lp').value });
+      S.token = r.token; store.set('gz_token', r.token); S.weak = r.weakPassword;
+      await enter();
+    } catch (ex) { er.textContent = ex.message; er.classList.add('show'); b.disabled = false; b.textContent = 'Masuk'; }
+  });
+}
+
+async function enter() {
+  const b = await call('bootstrap');
+  S.user = b.user; S.cfg = b.settings; S.logo = b.logo; S.clients = null; S.services = null;
+  renderShell();
+  go(S.page || 'dashboard');
+}
+
+function doLogout(silent) {
+  if (!silent && S.token) { try { google.script.run.api('logout', S.token, {}); } catch (e) {} }
+  S.token = null; S.user = null; store.del('gz_token'); closeAll(); closePreview();
+  showLogin();
+}
+
+/* ============================ SHELL ============================ */
+const NAV = [
+  ['sec', 'Utama'], ['dashboard', 'Dashboard', 'home'],
+  ['sec', 'Transaksi'], ['invoices', 'Invoice', 'file'], ['quotes', 'Penawaran', 'quote'],
+  ['sec', 'Data'], ['clients', 'Klien', 'users'], ['services', 'Katalog layanan', 'box'], ['reports', 'Laporan', 'chart'],
+  ['sec', 'Administrasi', 'admin'], ['users', 'Pengguna', 'shield', 'admin'], ['logs', 'Log aktivitas', 'act', 'admin'], ['settings', 'Pengaturan', 'set', 'admin']
+];
+const BNAV = [['dashboard', 'Beranda', 'home'], ['invoices', 'Invoice', 'file'], ['quotes', 'Penawaran', 'quote'], ['clients', 'Klien', 'users']];
+
+function renderShell() {
+  const isAdmin = S.user.role === 'Admin';
+  const nav = NAV.filter(n => !(n[3] === 'admin' || n[2] === 'admin') || isAdmin).map(n =>
+    n[0] === 'sec' ? `<div class="sec">${n[1]}</div>` : `<a class="nv" data-act="nav" data-p="${n[0]}" id="nv-${n[0]}">${ic(n[2])}<span>${n[1]}</span></a>`).join('');
+  $('#root').innerHTML = `
+  <aside class="side" id="side">
+    <div class="lg">${S.logo ? `<img src="${S.logo}" alt="">` : `<div class="mono">GO</div>`}<div><b>${esc(S.cfg.CompanyName)}</b><span>Business Suite</span></div></div>
+    <nav>${nav}</nav>
+    <div class="me"><div class="av">${esc((S.user.name || '?').charAt(0).toUpperCase())}</div><div><b>${esc(S.user.name)}</b><span>${esc(S.user.role)}</span></div>
+      <div class="ic"><a data-act="pwModal" title="Ganti password" role="button">${ic('key')}</a><a data-act="logout" title="Keluar" role="button">${ic('out')}</a></div></div>
+  </aside>
+  <div class="ov" id="ov" data-act="menu"></div>
+  <div class="main">
+    <div class="top"><button data-act="menu" aria-label="Menu">${ic('menu')}</button><div class="t">${esc(S.cfg.CompanyName)}</div></div>
+    <div id="view"></div>
+  </div>
+  <nav class="bnav">${BNAV.map(n => `<a data-act="nav" data-p="${n[0]}" id="bn-${n[0]}">${ic(n[2])}<span>${n[1]}</span></a>`).join('')}<a data-act="menu">${ic('menu')}<span>Lainnya</span></a></nav>`;
+}
+
+const PAGES = {};
+function go(p) {
+  S.page = p;
+  const tk = ++S.nav;
+  $$('.nv').forEach(a => a.classList.toggle('on', a.id === 'nv-' + p));
+  $$('.bnav a').forEach(a => a.classList.toggle('on', a.id === 'bn-' + p));
+  const sd = $('#side'), ov = $('#ov'); if (sd) sd.classList.remove('open'); if (ov) ov.classList.remove('show');
+  window.scrollTo(0, 0);
+  setView(skeleton(), tk);
+  const fn = PAGES[p] || PAGES.dashboard;
+  Promise.resolve().then(() => fn(tk)).catch(e => {
+    if (tk === S.nav && e && e.message) setView(`<div class="card empty"><b>Halaman tidak bisa dimuat</b>${esc(e.message)}<div style="margin-top:14px"><button class="btn" data-act="reload">Coba lagi</button></div></div>`, tk);
+  });
+}
+const refresh = () => go(S.page);
+
+/* ============================ DASHBOARD ============================ */
+function niceMax(v) { const p = Math.pow(10, Math.floor(Math.log10(v))); const f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+function barChart(months) {
+  const W = 640, H = 230, pl = 46, pr = 6, pt = 10, pb = 28, iw = W - pl - pr, ih = H - pt - pb;
+  const mx = niceMax(Math.max(1000, ...months.map(m => Math.max(m.billed, m.received))));
+  const grid = [0, .25, .5, .75, 1].map(f => { const y = pt + ih - ih * f; return `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="${f ? '#e6e9ee' : '#c9ced6'}"/><text x="${pl - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#667085">${short(mx * f)}</text>`; }).join('');
+  const bw = Math.min(24, iw / months.length / 2.6);
+  const bars = months.map((m, i) => {
+    const cx = pl + iw * (i + .5) / months.length, h1 = ih * m.billed / mx, h2 = ih * m.received / mx;
+    return `<g><title>${mlabel(m.key)}&#10;Ditagihkan ${rp(m.billed)}&#10;Diterima ${rp(m.received)}</title><rect x="${cx - bw - 2}" y="${pt + ih - h1}" width="${bw}" height="${Math.max(h1, 1.5)}" rx="3" fill="#c9a02a"/><rect x="${cx + 2}" y="${pt + ih - h2}" width="${bw}" height="${Math.max(h2, 1.5)}" rx="3" fill="#111318"/><text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11.5" fill="#667085">${mlabel(m.key)}</text></g>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Grafik tagihan dan penerimaan per bulan">${grid}${bars}</svg>`;
+}
+
+const attn = rows => rows.length ? rows.map(r => `<li data-act="openDoc" data-id="${r.ID}"><div><b>${esc(r.Number)}</b><div class="sm mut">${esc(r.ClientName)}</div></div><div class="num"><b>${rp(r.Balance)}</b><div class="sm" style="margin-top:3px">${r.Status === 'Overdue' ? badge('Overdue') : 'Tempo ' + fdate(r.DueDate)}</div></div></li>`).join('') : `<li style="cursor:default"><span class="mut">Tidak ada tagihan yang menunggu pembayaran.</span></li>`;
+
+PAGES.dashboard = async tk => {
+  const d = await call('dashboard');
+  if (stale(tk)) return;
+  const k = d.kpi, h = new Date().getHours();
+  const greet = h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 19 ? 'Selamat sore' : 'Selamat malam';
+  setView(`
+  ${head(`${greet}, ${esc(S.user.name.split(' ')[0])}`, 'Ringkasan tagihan per ' + fdate(d.today), `<button class="btn" data-act="newDoc" data-type="Quotation">Buat penawaran</button><button class="btn pri" data-act="newDoc" data-type="Invoice">Buat invoice</button>`)}
+  ${S.weak ? `<div class="alert"><span><b>Password masih bawaan.</b> Ganti sekarang agar akun aman.</span><a data-act="pwModal">Ganti password</a></div>` : ''}
+  <div class="hero cut">
+    <div><div class="l">Piutang berjalan</div><div class="big">${rp(k.outstanding)}</div><div class="l">Belum dibayar dari ${rp(k.billed)} yang sudah ditagihkan</div></div>
+    <div class="r"><div class="bad"><span>Lewat jatuh tempo</span><b>${rp(k.overdueAmount)}</b></div><div><span>Invoice terlambat</span><b>${k.overdueCount}</b></div><div><span>Penawaran terbuka</span><b>${k.quoteOpen}</b></div></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><span>Total ditagihkan</span><b>${rp(k.billed)}</b><small>${k.invoiceCount} invoice</small></div>
+    <div class="stat"><span>Total diterima</span><b>${rp(k.received)}</b><small>Seluruh pembayaran masuk</small></div>
+    <div class="stat"><span>Tingkat pelunasan</span><b>${k.billed ? Math.round(k.received / k.billed * 100) : 0}%</b><small>Diterima dari ditagihkan</small></div>
+    <div class="stat"><span>Klien</span><b>${k.clientCount}</b><small>Terdaftar</small></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="ch"><h3>Tagihan dan penerimaan, 6 bulan terakhir</h3><div class="leg"><span><i style="background:#c9a02a"></i>Ditagihkan</span><span><i style="background:#111318"></i>Diterima</span></div></div>${barChart(d.months)}</div>
+    <div class="card"><div class="ch"><h3>Menunggu pembayaran</h3></div><ul class="ul">${attn(d.upcoming)}</ul></div>
+  </div>
+  <div class="card flush"><div class="ch"><h3>Dokumen terbaru</h3></div>${docList(d.recent, null, true)}</div>`, tk);
+};
+
+/* ============================ DOKUMEN ============================ */
+function docList(rows, isInv, mixed) {
+  if (!rows.length) return `<div class="empty"><b>Belum ada dokumen</b>Buat invoice pertama Anda lewat tombol di kanan atas.</div>`;
+  const desk = `<div class="tw dsk"><table class="t"><thead><tr><th>Nomor</th>${mixed ? '<th>Jenis</th>' : ''}<th>Klien dan proyek</th><th>Tanggal</th>${mixed ? '' : `<th>${isInv ? 'Jatuh tempo' : 'Berlaku sampai'}</th>`}<th class="num">Total</th>${isInv ? '<th class="num">Sisa</th>' : ''}<th>Status</th></tr></thead><tbody>
+    ${rows.map(d => `<tr class="cl" data-act="openDoc" data-id="${d.ID}"><td class="st">${esc(d.Number)}</td>${mixed ? `<td>${d.Type === 'Invoice' ? 'Invoice' : 'Penawaran'}</td>` : ''}<td>${esc(d.ClientName)}${d.Subject ? `<div class="sm mut">${esc(d.Subject)}</div>` : ''}</td><td>${fdate(d.Date)}</td>${mixed ? '' : `<td>${fdate(d.DueDate)}</td>`}<td class="num">${rp(d.Total)}</td>${isInv ? `<td class="num">${d.Balance > 0 ? `<b>${rp(d.Balance)}</b>` : '<span class="mut">-</span>'}</td>` : ''}<td>${badge(d.Status)}</td></tr>`).join('')}</tbody></table></div>`;
+  const mob = `<div class="cards">${rows.map(d => `<div class="mc" data-act="openDoc" data-id="${d.ID}"><div class="a"><b>${esc(d.Number)}</b>${badge(d.Status)}</div><div>${esc(d.ClientName)}</div><div class="b"><span>${esc(d.Subject || fdate(d.Date))}</span><b style="color:var(--ink)">${rp(isInv && d.Balance > 0 && d.Balance < d.Total ? d.Balance : d.Total)}</b></div>${isInv && d.DueDate ? `<div class="b"><span>Jatuh tempo ${fdate(d.DueDate)}</span><span>${d.Balance > 0 && d.Balance < d.Total ? 'sisa tagihan' : ''}</span></div>` : ''}</div>`).join('')}</div>`;
+  return desk + mob;
+}
+
+function makeDocsPage(type) {
+  return async tk => {
+    const isInv = type === 'Invoice';
+    const f = S.f[type] = S.f[type] || { q: '', status: '' };
+    const sts = isInv ? ['Draft', 'Sent', 'Partial', 'Paid', 'Overdue', 'Cancelled'] : ['Draft', 'Sent', 'Accepted', 'Rejected', 'Converted'];
+    setView(`${head(isInv ? 'Invoice' : 'Penawaran', isInv ? 'Tagihan ke klien, pembayaran, dan PDF.' : 'Penawaran harga. Jadikan invoice setelah disetujui.', `<button class="btn pri" data-act="newDoc" data-type="${type}">${isInv ? 'Buat invoice' : 'Buat penawaran'}</button>`)}
+    <div class="tools"><div class="search">${ic('search')}<input class="in" id="q" placeholder="Cari nomor, klien, atau proyek" value="${esc(f.q)}" aria-label="Cari"></div></div>
+    <div class="pills" id="pl"></div>
+    <div class="card flush" id="dl"><div class="empty">Memuat…</div></div><div class="sm mut" id="ds" style="margin-top:-6px"></div>`, tk);
+    let all = [], total = 0, sums = {};
+    const draw = () => {
+      if (stale(tk) || !$('#dl')) return;
+      const counts = {}; all.forEach(d => counts[d.Status] = (counts[d.Status] || 0) + 1);
+      $('#pl').innerHTML = `<button class="pill ${f.status ? '' : 'on'}" data-st="">Semua <i>${all.length}</i></button>` + sts.filter(s => counts[s]).map(s => `<button class="pill ${f.status === s ? 'on' : ''}" data-st="${s}">${STX[s]} <i>${counts[s]}</i></button>`).join('');
+      const rows = f.status ? all.filter(d => d.Status === f.status) : all;
+      $('#dl').innerHTML = rows.length ? docList(rows, isInv, false) : `<div class="empty"><b>${f.q || f.status ? 'Tidak ada hasil' : 'Belum ada ' + (isInv ? 'invoice' : 'penawaran')}</b>${f.q || f.status ? 'Ubah kata kunci atau filter status.' : 'Mulai dengan tombol di kanan atas.'}</div>`;
+      $('#ds').textContent = `${rows.length} dokumen, total ${rp(rows.reduce((s, d) => s + d.Total, 0))}` + (isInv ? `, sisa tagihan ${rp(rows.filter(d => d.Status !== 'Cancelled' && d.Status !== 'Draft').reduce((s, d) => s + d.Balance, 0))}` : '') + (total > 300 ? ' (300 terbaru)' : '');
+    };
+    const load = async () => {
+      const r = await guard(call('docs.list', { type, q: f.q }));
+      if (stale(tk)) return;
+      all = r.rows; total = r.total; draw();
+    };
+    let tm;
+    $('#q').addEventListener('input', e => { f.q = e.target.value; clearTimeout(tm); tm = setTimeout(() => load().catch(() => {}), 350); });
+    $('#pl').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) { f.status = b.dataset.st; draw(); } });
+    await load();
+  };
+}
+PAGES.invoices = makeDocsPage('Invoice');
+PAGES.quotes = makeDocsPage('Quotation');
+
+/* ---------- detail ---------- */
+async function openDoc(id, keep) {
+  const r = await guard(call('docs.get', { id }));
+  const d = r.doc, isInv = d.Type === 'Invoice', c = r.client || {}, admin = S.user.role === 'Admin';
+  const canPay = isInv && d.Status !== 'Cancelled' && d.Balance > 0;
+  const pct = d.Total ? Math.min(100, Math.round(d.Paid / d.Total * 100)) : 0;
+  const stOpts = isInv ? ['Draft', 'Sent', 'Cancelled'] : ['Draft', 'Sent', 'Accepted', 'Rejected'];
+  const canSt = d.Status !== 'Paid' && d.Status !== 'Converted';
+  const inner = `
+  <div class="dh"><div><div class="sm mut">${isInv ? 'Invoice' : 'Penawaran'}</div><div class="n">${esc(d.Number)}</div><div style="margin-top:8px">${badge(d.Status)}</div></div><a class="btn ghost sm" data-act="close" style="font-size:22px;padding:0 10px">&times;</a></div>
+  <div class="db">
+    ${isInv ? `<div class="sumbar"><div><span>Total</span><b>${rp(d.Total)}</b></div><div><span>Dibayar</span><b>${rp(d.Paid)}</b></div><div><span>Sisa</span><b style="color:${d.Balance > 0 ? 'var(--bad)' : 'var(--ok)'}">${rp(d.Balance)}</b></div></div><div class="prog" aria-label="Terbayar ${pct}%"><div style="width:${pct}%"></div></div>` : `<div class="sumbar" style="grid-template-columns:1fr"><div><span>Total penawaran</span><b>${rp(d.Total)}</b></div></div><div style="height:18px"></div>`}
+    <div class="kv"><span>Klien</span><b>${esc(c.Company || c.Name || d.ClientName)}</b>${c.Company && c.Name ? `<span>Kontak</span><div>${esc(c.Name)}</div>` : ''}<span>Tanggal</span><div>${fdate(d.Date)}</div><span>${isInv ? 'Jatuh tempo' : 'Berlaku sampai'}</span><div>${fdate(d.DueDate)}</div>${d.Subject ? `<span>Proyek</span><div>${esc(d.Subject)}</div>` : ''}</div>
+    <div class="sech">Rincian</div>
+    <div class="tw"><table class="t" style="min-width:460px"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Harga</th><th class="num">Jumlah</th></tr></thead><tbody>
+    ${r.items.map(i => { const l = String(i.Description).split('\n'); return `<tr><td><b>${esc(l[0])}</b>${l.slice(1).filter(Boolean).map(z => `<div class="sm mut">${esc(z)}</div>`).join('')}</td><td class="num">${esc(i.Qty)} ${esc(i.Unit)}</td><td class="num">${rp(i.Price)}</td><td class="num"><b>${rp(i.Amount)}</b></td></tr>`; }).join('')}</tbody></table></div>
+    <div class="tot"><div><span class="mut">Subtotal</span><span>${rp(d.Subtotal)}</span></div>${d.DiscountAmt > 0 ? `<div><span class="mut">Diskon${d.DiscountPct > 0 ? ' (' + d.DiscountPct + '%)' : ''}</span><span>- ${rp(d.DiscountAmt)}</span></div>` : ''}${d.TaxAmt > 0 ? `<div><span class="mut">PPN (${d.TaxPct}%)</span><span>${rp(d.TaxAmt)}</span></div>` : ''}<div class="g"><span>Total</span><span>${rp(d.Total)}</span></div></div>
+    ${isInv ? `<div class="sech">Pembayaran</div>${r.payments.length ? r.payments.map(p => `<div class="pay"><div><b>${rp(p.Amount)}</b><div class="sm mut">${fdate(p.Date)} &middot; ${esc(p.Method)}${p.Reference ? ' &middot; ' + esc(p.Reference) : ''}${p.Note ? '<br>' + esc(p.Note) : ''}</div></div>${admin ? `<a class="sm" style="color:var(--bad);font-weight:600" data-act="delPay" data-id="${p.ID}" data-doc="${d.ID}">Hapus</a>` : ''}</div>`).join('') : '<div class="sub">Belum ada pembayaran.</div>'}
+    ${canPay ? `<div style="margin-top:12px"><button class="btn dark sm" data-act="payForm" data-id="${d.ID}" data-bal="${d.Balance}">Catat pembayaran</button></div>` : ''}` : ''}
+    ${d.Notes ? `<div class="sech">Catatan</div><div style="white-space:pre-wrap">${esc(d.Notes)}</div>` : ''}
+  </div>
+  <div class="df">
+    <div class="r1"><button class="btn pri" data-act="preview" data-id="${d.ID}">Cetak atau PDF</button><button class="btn" data-act="emailForm" data-id="${d.ID}">Kirim email</button></div>
+    <div class="r2s"><button class="btn sm" data-act="editDoc" data-id="${d.ID}">Ubah</button><button class="btn sm" data-act="dupDoc" data-id="${d.ID}">Duplikat</button>
+    ${!isInv && d.Status !== 'Converted' ? `<button class="btn sm dark" data-act="convert" data-id="${d.ID}">Jadikan invoice</button>` : ''}
+    ${canSt ? `<select class="in" style="width:auto;height:32px;font-size:13px" data-chg="status" data-id="${d.ID}" aria-label="Ubah status"><option value="">Ubah status</option>${stOpts.filter(s => s !== d.Status).map(s => `<option value="${s}">${STX[s]}</option>`).join('')}</select>` : ''}
+    ${admin ? `<button class="btn sm danger" data-act="delDoc" data-id="${d.ID}" style="margin-left:auto">Hapus</button>` : ''}</div>
+  </div>`;
+  if (!keep) closeAll(); else closeAll();
+  drawer(inner);
+}
+
+/* ---------- pratinjau cetak ---------- */
+let pvId = null;
+async function openPreview(id) {
+  const r = await guard(call('docs.html', { id }));
+  closeAll(); closePreview();
+  pvId = id;
+  const dom = new DOMParser().parseFromString(r.html, 'text/html');
+  const pv = document.createElement('div');
+  pv.id = 'pv';
+  pv.innerHTML = `<div class="pvbar"><button class="btn sm" data-act="pvClose">Kembali</button><b>${esc(r.number)}</b>
+    <button class="btn pri sm" data-act="pvPrint">Cetak atau simpan PDF</button><button class="btn sm" data-act="pdf" data-id="${id}">Simpan ke Drive</button><button class="btn sm" data-act="emailForm" data-id="${id}">Email</button></div>
+    <div class="pvwrap"><div class="pvtip">Untuk menyimpan sebagai PDF, tekan Cetak lalu pilih Simpan sebagai PDF sebagai printer.</div><div class="paper" id="paper">${dom.body.innerHTML}</div></div>`;
+  document.body.appendChild(pv);
+  document.body.classList.add('pv-open');
+  fitPaper();
+}
+function fitPaper() { const pv = $('#pv'), p = $('#paper'); if (!pv || !p) return; p.style.zoom = Math.min(1, (pv.clientWidth - 24) / 794); }
+function closePreview() { const pv = $('#pv'); if (pv) pv.remove(); document.body.classList.remove('pv-open'); pvId = null; }
+window.addEventListener('resize', fitPaper);
+
+async function savePdf(btn, id) {
+  btn.disabled = true; const t = btn.textContent; btn.textContent = 'Menyimpan…';
+  try {
+    const [pdf, det] = await Promise.all([call('docs.pdf', { id }), call('docs.get', { id })]);
+    const d = det.doc, c = det.client || {};
+    const msg = `Halo ${c.Name || c.Company || ''}, berikut ${d.Type === 'Invoice' ? 'invoice' : 'penawaran'} ${d.Number} dari ${S.cfg.CompanyName} sebesar ${rp(d.Total)}. Dokumen: ${pdf.url}`;
+    const wa = String(c.Phone || '').replace(/\D/g, '').replace(/^0/, '62');
+    modal('PDF tersimpan di Google Drive', `<p class="sub" style="margin-bottom:14px">${esc(pdf.name)}</p>
+      <a class="lnk" href="${esc(pdf.url)}" target="_blank" rel="noopener">Buka PDF</a>
+      <a class="lnk" href="${esc(pdf.downloadUrl)}" target="_blank" rel="noopener">Unduh PDF</a>
+      <a class="lnk" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Kirim lewat WhatsApp${wa ? '' : ' (pilih kontak sendiri)'}</a>
+      <a class="lnk" data-act="copy" data-t="${esc(pdf.url)}">Salin tautan PDF</a>`, '<button class="btn" data-act="close">Tutup</button>');
+  } catch (e) {
+    modal('PDF belum bisa disimpan', `<div class="err show" style="display:block">${esc(e.message)}</div><p class="sub">Anda tetap bisa memakai tombol Cetak atau simpan PDF di pratinjau. Jika masalah berulang, buka Pengaturan lalu jalankan Uji sistem.</p>`, '<button class="btn" data-act="close">Tutup</button>');
+  }
+  btn.disabled = false; btn.textContent = t;
+}
+
+async function emailForm(id) {
+  const r = await guard(call('docs.get', { id }));
+  const d = r.doc, c = r.client || {}, inv = d.Type === 'Invoice';
+  const msg = `Yth. ${c.Name || c.Company || 'Bapak/Ibu'},\n\nTerlampir ${inv ? 'invoice' : 'penawaran'} nomor ${d.Number}${d.Subject ? ' untuk ' + d.Subject : ''} sebesar ${rp(d.Total)}${inv ? ', jatuh tempo ' + fdate(d.DueDate) : ''}.\n\n${S.cfg.BankName && inv ? 'Pembayaran dapat ditransfer ke ' + S.cfg.BankName + ' ' + S.cfg.BankAccount + ' a.n. ' + S.cfg.BankHolder + '.\n\n' : ''}Terima kasih atas kepercayaan Anda.\n\nSalam,\n${S.cfg.CompanyName}`;
+  const el = modal('Kirim lewat email', `<div class="err" role="alert"></div>
+    <div class="fg"><label class="f">Kepada</label><input class="in" id="et" type="email" inputmode="email" value="${esc(c.Email || '')}" placeholder="email@klien.com"></div>
+    <div class="fg"><label class="f">CC (opsional)</label><input class="in" id="ecc" type="email" inputmode="email"></div>
+    <div class="fg"><label class="f">Subjek</label><input class="in" id="es" value="${esc((inv ? 'Invoice ' : 'Penawaran ') + d.Number + ' - ' + S.cfg.CompanyName)}"></div>
+    <div class="fg"><label class="f">Pesan</label><textarea class="in" id="em" style="min-height:190px">${esc(msg)}</textarea><div class="hint">PDF dokumen terlampir otomatis.</div></div>`,
+    `<button class="btn" data-act="close">Batal</button><button class="btn pri" id="eb">Kirim email</button>`);
+  $('#eb', el).addEventListener('click', async e => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = 'Mengirim…';
+    try { await call('docs.email', { id, to: $('#et', el).value, cc: $('#ecc', el).value, subject: $('#es', el).value, message: $('#em', el).value }); el.remove(); toast('Email terkirim ke ' + $('#et', el).value, 'ok'); if (!$('#pv')) refresh(); }
+    catch (x) { errBox(el, x.message); b.disabled = false; b.textContent = 'Kirim email'; }
+  });
+}
+
+/* ---------- form dokumen ---------- */
+async function loadRefs() {
+  if (!S.clients) S.clients = await guard(call('clients.list'));
+  if (!S.services) S.services = await guard(call('services.list'));
+}
+const clientOpts = sel => '<option value="">Pilih klien</option>' + S.clients.map(c => `<option value="${c.ID}" ${sel === c.ID ? 'selected' : ''}>${esc(c.Company || c.Name)}${c.Company && c.Name ? ' - ' + esc(c.Name) : ''}</option>`).join('');
+
+async function docForm(type, srcId, asCopy) {
+  await loadRefs();
+  let d = null, items = [];
+  if (srcId) { const r = await guard(call('docs.get', { id: srcId })); d = r.doc; items = r.items; type = d.Type; }
+  const isInv = type === 'Invoice', edit = !!(d && !asCopy), today = todayStr();
+  const date = edit ? d.Date : today;
+  const due = edit ? d.DueDate : addDays(today, parseInt(S.cfg[isInv ? 'DefaultDueDays' : 'QuoteValidDays'], 10) || 14);
+  const discType = d && d.DiscountPct > 0 ? 'percent' : 'nominal', discVal = d ? (d.DiscountPct > 0 ? d.DiscountPct : d.DiscountAmt) : 0;
+  const taxPct = d ? d.TaxPct : (S.cfg.TaxPct || 11);
+  const stOpts = isInv ? ['Draft', 'Sent', 'Cancelled'] : ['Draft', 'Sent', 'Accepted', 'Rejected'];
+  const curSt = edit && stOpts.indexOf(d.Status) > -1 ? d.Status : 'Draft';
+  const catalog = S.services.filter(s => s.Active);
+  closeAll();
+  const el = modal((edit ? 'Ubah ' : 'Buat ') + (isInv ? 'invoice' : 'penawaran') + (edit ? ' ' + d.Number : ''), `
+  <div id="df" data-type="${type}" data-id="${edit ? d.ID : ''}"><div class="err" role="alert"></div>
+    <div class="row r2"><div class="fg"><label class="f">Klien</label><div style="display:flex;gap:8px"><select class="in" id="fc">${clientOpts(d && d.ClientID)}</select><button class="btn" type="button" data-act="quickClient" title="Tambah klien" aria-label="Tambah klien">${ic('plus')}</button></div></div>
+    <div class="fg"><label class="f">Proyek atau perihal</label><input class="in" id="fsub" value="${esc(d ? d.Subject : '')}" placeholder="Contoh: Aplikasi POS Toko Maju"></div></div>
+    <div class="row r3"><div class="fg"><label class="f">Tanggal</label><input class="in" type="date" id="fd" value="${date}"></div>
+    <div class="fg"><label class="f">${isInv ? 'Jatuh tempo' : 'Berlaku sampai'}</label><input class="in" type="date" id="fdue" value="${due || ''}"></div>
+    <div class="fg"><label class="f">Status</label><select class="in" id="fst">${stOpts.map(s => `<option value="${s}" ${s === curSt ? 'selected' : ''}>${STX[s]}</option>`).join('')}</select></div></div>
+    <label class="f">Item dan layanan</label>
+    <div class="items"><div class="ir hd"><div>Deskripsi</div><div>Qty</div><div>Satuan</div><div>Harga</div><div style="text-align:right">Jumlah</div><div></div></div><div id="irs"></div></div>
+    <div class="acts" style="margin:12px 0 20px"><button class="btn sm" type="button" data-act="addRow">Tambah baris</button>
+    <select class="in" style="width:auto;max-width:100%;height:32px;font-size:13px" data-chg="catalog" aria-label="Tambah dari katalog"><option value="">Tambah dari katalog</option>${catalog.map(s => `<option value="${s.ID}">${esc(s.Category)} - ${esc(s.Name)} (${rp(s.Price)})</option>`).join('')}</select></div>
+    <div class="row r2"><div>
+      <div class="row r2 keep"><div class="fg"><label class="f">Diskon</label><select class="in" id="dt"><option value="nominal" ${discType === 'nominal' ? 'selected' : ''}>Nominal</option><option value="percent" ${discType === 'percent' ? 'selected' : ''}>Persen</option></select></div>
+      <div class="fg"><label class="f">Nilai diskon</label><input class="in" type="number" inputmode="decimal" min="0" step="any" id="dv" value="${discVal || 0}"></div></div>
+      <div class="fg"><label class="f">PPN (%)</label><input class="in" type="number" inputmode="decimal" min="0" max="100" step="any" id="tp" value="${taxPct}"></div></div>
+      <div class="summ" id="tt" style="align-self:start"></div></div>
+    <div class="fg" style="margin-top:18px"><label class="f">Catatan untuk klien</label><textarea class="in" id="fn">${esc(d ? d.Notes : (S.cfg.DefaultNotes || ''))}</textarea></div>
+    <div class="fg"><label class="f">Syarat dan ketentuan</label><textarea class="in" id="ftm" style="min-height:120px">${esc(d ? d.Terms : (S.cfg.DefaultTerms || ''))}</textarea></div>
+  </div>`, `<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="saveDoc">${edit ? 'Simpan perubahan' : 'Simpan ' + (isInv ? 'invoice' : 'penawaran')}</button>`, 'w');
+  (items.length ? items.map(i => ({ description: i.Description, qty: i.Qty, unit: i.Unit, price: i.Price })) : [{ description: '', qty: 1, unit: 'paket', price: '' }]).forEach(r => addRow(el, r));
+  calcForm(el);
+}
+
+function addRow(el, r) {
+  r = r || { description: '', qty: 1, unit: 'paket', price: '' };
+  const div = document.createElement('div');
+  div.className = 'ir';
+  div.innerHTML = `<div><textarea class="in" data-k="description" placeholder="Nama layanan di baris pertama, rincian di baris berikutnya" aria-label="Deskripsi">${esc(r.description)}</textarea></div>
+  <div><div class="lb2">Qty</div><input class="in" data-k="qty" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.qty)}" aria-label="Qty"></div>
+  <div><div class="lb2">Satuan</div><input class="in" data-k="unit" value="${esc(r.unit)}" aria-label="Satuan"></div>
+  <div class="pcol"><div class="lb2">Harga</div><input class="in" data-k="price" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.price)}" placeholder="0" aria-label="Harga"></div>
+  <div class="amt">0</div><button class="x" type="button" data-act="delRow" aria-label="Hapus baris">&times;</button>`;
+  $('#irs', el).appendChild(div);
+}
+function readForm(el) {
+  const items = $$('#irs .ir', el).map(r => { const o = {}; $$('[data-k]', r).forEach(i => o[i.dataset.k] = i.value); return o; });
+  return { items, discountType: $('#dt', el).value, discountValue: $('#dv', el).value, taxPct: $('#tp', el).value };
+}
+function calcForm(el) {
+  const f = readForm(el); let sub = 0;
+  $$('#irs .ir', el).forEach((r, i) => { const a = Math.round((parseFloat(f.items[i].qty) || 0) * (parseFloat(f.items[i].price) || 0)); sub += a; $('.amt', r).textContent = rp(a); });
+  const disc = f.discountType === 'percent' ? Math.round(sub * Math.min(100, Math.max(0, parseFloat(f.discountValue) || 0)) / 100) : Math.min(sub, Math.max(0, Math.round(parseFloat(f.discountValue) || 0)));
+  const tax = Math.round((sub - disc) * Math.min(100, Math.max(0, parseFloat(f.taxPct) || 0)) / 100);
+  $('#tt', el).innerHTML = `<div><span class="mut">Subtotal</span><span>${rp(sub)}</span></div><div><span class="mut">Diskon</span><span>- ${rp(disc)}</span></div><div><span class="mut">PPN</span><span>${rp(tax)}</span></div><div class="g"><span>Total</span><span>${rp(sub - disc + tax)}</span></div>`;
+}
+async function saveDoc(btn) {
+  const el = btn.closest('.mo'), df = $('#df', el), f = readForm(el);
+  const payload = Object.assign(f, { id: df.dataset.id || undefined, type: df.dataset.type, clientId: $('#fc', el).value, subject: $('#fsub', el).value, date: $('#fd', el).value, dueDate: $('#fdue', el).value, status: $('#fst', el).value, notes: $('#fn', el).value, terms: $('#ftm', el).value });
+  btn.disabled = true;
+  try { const r = await call('docs.save', payload); el.remove(); toast('Tersimpan: ' + r.number, 'ok'); if (S.page === 'invoices' || S.page === 'quotes' || S.page === 'dashboard') refresh(); openDoc(r.id); }
+  catch (e) { errBox(el, e.message); el.scrollTop = 0; $('.mb', el).scrollTop = 0; btn.disabled = false; }
+}
+
+/* ---------- pembayaran ---------- */
+function payForm(id, bal) {
+  const el = modal('Catat pembayaran', `<div class="err" role="alert"></div>
+    <div class="row r2"><div class="fg"><label class="f">Tanggal</label><input class="in" type="date" id="pd" value="${todayStr()}"></div>
+    <div class="fg"><label class="f">Jumlah (maksimal ${rp(bal)})</label><input class="in" type="number" inputmode="numeric" id="pa" min="1" max="${bal}" value="${bal}"></div></div>
+    <div class="row r2"><div class="fg"><label class="f">Metode</label><select class="in" id="pm"><option>Transfer Bank</option><option>Tunai</option><option>QRIS</option><option>E-Wallet</option><option>Kartu Kredit/Debit</option><option>Lainnya</option></select></div>
+    <div class="fg"><label class="f">Nomor referensi</label><input class="in" id="pr" placeholder="Opsional"></div></div>
+    <div class="fg"><label class="f">Catatan</label><input class="in" id="pn" placeholder="Contoh: DP 50%"></div>`,
+    `<button class="btn" data-act="close">Batal</button><button class="btn pri" id="ps">Simpan pembayaran</button>`);
+  $('#ps', el).addEventListener('click', async e => {
+    const b = e.currentTarget; b.disabled = true;
+    try { await call('payments.add', { docId: id, date: $('#pd', el).value, amount: $('#pa', el).value, method: $('#pm', el).value, reference: $('#pr', el).value, note: $('#pn', el).value }); el.remove(); toast('Pembayaran tersimpan', 'ok'); if (S.page !== 'reports') refresh(); openDoc(id); }
+    catch (x) { errBox(el, x.message); b.disabled = false; }
+  });
+}
+
+/* ============================ KLIEN ============================ */
+PAGES.clients = async tk => {
+  S.clients = await call('clients.list');
+  if (stale(tk)) return;
+  setView(`${head('Klien', 'Data pelanggan dan piutang tiap klien.', `<button class="btn pri" data-act="clientForm">Tambah klien</button>`)}
+  <div class="tools"><div class="search">${ic('search')}<input class="in" id="cq" placeholder="Cari nama, email, atau telepon" value="${esc(S.f.clientQ || '')}" aria-label="Cari klien"></div></div>
+  <div class="card flush" id="cl"></div>`, tk);
+  const draw = () => {
+    const box = $('#cl'); if (!box) return;
+    const term = ($('#cq').value || '').toLowerCase(); S.f.clientQ = $('#cq').value;
+    const rows = S.clients.filter(c => (c.Name + c.Company + c.Email + c.Phone).toLowerCase().indexOf(term) > -1);
+    if (!rows.length) { box.innerHTML = `<div class="empty"><b>${term ? 'Klien tidak ditemukan' : 'Belum ada klien'}</b>${term ? 'Coba kata kunci lain.' : 'Tambahkan klien pertama untuk mulai menagih.'}</div>`; return; }
+    box.innerHTML = `<div class="tw dsk"><table class="t"><thead><tr><th>Klien</th><th>Kontak</th><th class="num">Invoice</th><th class="num">Ditagihkan</th><th class="num">Piutang</th><th></th></tr></thead><tbody>${rows.map(c => `<tr><td><div style="display:flex;gap:12px;align-items:center"><div class="av">${esc((c.Company || c.Name || '?').charAt(0).toUpperCase())}</div><div><b>${esc(c.Company || c.Name)}</b>${c.Company && c.Name ? `<div class="sm mut">${esc(c.Name)}</div>` : ''}</div></div></td><td>${esc(c.Phone)}<div class="sm mut">${esc(c.Email)}</div></td><td class="num">${c.invoices}</td><td class="num">${rp(c.billed)}</td><td class="num">${c.due > 0 ? `<b style="color:var(--bad)">${rp(c.due)}</b>` : '<span class="mut">-</span>'}</td><td class="num"><a class="btn sm" data-act="clientForm" data-id="${c.ID}">Ubah</a> <a class="btn sm" data-act="docFor" data-id="${c.ID}">Buat invoice</a></td></tr>`).join('')}</tbody></table></div>
+    <div class="cards">${rows.map(c => `<div class="mc" data-act="clientForm" data-id="${c.ID}"><div class="a"><b>${esc(c.Company || c.Name)}</b>${c.due > 0 ? `<b style="color:var(--bad)">${rp(c.due)}</b>` : ''}</div>${c.Company && c.Name ? `<div>${esc(c.Name)}</div>` : ''}<div class="b"><span>${esc(c.Phone || c.Email || '')}</span><span>${c.invoices} invoice</span></div></div>`).join('')}</div>`;
+  };
+  $('#cq').addEventListener('input', draw); draw();
+};
+
+function clientForm(id, cb) {
+  const c = (S.clients || []).find(x => x.ID === id) || {};
+  const el = modal(id ? 'Ubah klien' : 'Klien baru', `<div class="err" role="alert"></div>
+    <div class="row r2"><div class="fg"><label class="f">Nama perusahaan</label><input class="in" id="cc" value="${esc(c.Company || '')}"></div><div class="fg"><label class="f">Nama kontak</label><input class="in" id="cn" value="${esc(c.Name || '')}"></div></div>
+    <div class="row r2"><div class="fg"><label class="f">Email</label><input class="in" id="ce" type="email" inputmode="email" value="${esc(c.Email || '')}"></div><div class="fg"><label class="f">Telepon atau WhatsApp</label><input class="in" id="cp" type="tel" value="${esc(c.Phone || '')}"></div></div>
+    <div class="fg"><label class="f">Alamat</label><textarea class="in" id="ca">${esc(c.Address || '')}</textarea></div>
+    <div class="row r2"><div class="fg"><label class="f">NPWP</label><input class="in" id="cx" value="${esc(c.NPWP || '')}"></div><div class="fg"><label class="f">Catatan internal</label><input class="in" id="cm" value="${esc(c.Notes || '')}"></div></div>`,
+    `${id ? '<button class="btn danger" id="cdel" style="margin-right:auto">Hapus</button>' : ''}<button class="btn" data-act="close">Batal</button><button class="btn pri" id="csv">Simpan klien</button>`);
+  $('#csv', el).addEventListener('click', async e => {
+    const b = e.currentTarget; b.disabled = true;
+    try { const r = await call('clients.save', { ID: id, Company: $('#cc', el).value, Name: $('#cn', el).value, Email: $('#ce', el).value, Phone: $('#cp', el).value, Address: $('#ca', el).value, NPWP: $('#cx', el).value, Notes: $('#cm', el).value }); S.clients = null; el.remove(); toast('Klien tersimpan', 'ok'); if (cb) cb(r.ID); else if (S.page === 'clients') refresh(); }
+    catch (x) { errBox(el, x.message); b.disabled = false; }
+  });
+  const del = $('#cdel', el);
+  if (del) del.addEventListener('click', async () => { if (!confirm('Hapus klien ini?')) return; try { await call('clients.delete', { id }); S.clients = null; el.remove(); toast('Klien dihapus', 'ok'); refresh(); } catch (x) { errBox(el, x.message); } });
+}
+
+/* ============================ LAYANAN ============================ */
+PAGES.services = async tk => {
+  S.services = await call('services.list');
+  if (stale(tk)) return;
+  const groups = {}; S.services.forEach(s => (groups[s.Category] = groups[s.Category] || []).push(s));
+  setView(`${head('Katalog layanan', 'Harga standar yang bisa dipilih saat membuat invoice.', `<button class="btn pri" data-act="serviceForm">Tambah layanan</button>`)}
+  ${Object.keys(groups).length ? Object.keys(groups).sort().map(g => `<div class="grp"><h4>${esc(g)}</h4><div class="card flush">${groups[g].map(s => `<div class="svc"><div><b>${esc(s.Name)}</b> ${s.Active ? '' : '<span class="bd off">Nonaktif</span>'}<div class="sm mut" style="margin-top:2px;max-width:640px">${esc(s.Description)}</div></div><div style="text-align:right"><div class="p">${rp(s.Price)}</div><div class="sm mut">per ${esc(s.Unit)}</div><a class="btn sm" style="margin-top:8px" data-act="serviceForm" data-id="${s.ID}">Ubah</a></div></div>`).join('')}</div></div>`).join('') : `<div class="card empty"><b>Katalog masih kosong</b>Tambahkan layanan yang sering Anda tagihkan.</div>`}`, tk);
+};
+
+function serviceForm(id) {
+  const s = (S.services || []).find(x => x.ID === id) || { Active: true, Unit: 'paket', Category: 'Layanan' };
+  const el = modal(id ? 'Ubah layanan' : 'Layanan baru', `<div class="err" role="alert"></div>
+    <div class="row r2 keep"><div class="fg"><label class="f">Kategori</label><input class="in" id="sc" value="${esc(s.Category)}" list="cats"><datalist id="cats"><option>Website</option><option>Aplikasi</option><option>POS</option><option>Desain</option><option>Layanan</option></datalist></div><div class="fg"><label class="f">Satuan</label><input class="in" id="su" value="${esc(s.Unit)}"></div></div>
+    <div class="fg"><label class="f">Nama layanan</label><input class="in" id="sn" value="${esc(s.Name || '')}"></div>
+    <div class="fg"><label class="f">Deskripsi (tampil di invoice)</label><textarea class="in" id="sd">${esc(s.Description || '')}</textarea></div>
+    <div class="row r2"><div class="fg"><label class="f">Harga</label><input class="in" type="number" inputmode="numeric" min="0" id="sp" value="${s.Price || 0}"></div><div class="fg"><label class="f">Status</label><label class="chk"><input type="checkbox" id="sa" ${s.Active ? 'checked' : ''}> Aktif dan bisa dipilih</label></div></div>`,
+    `${id ? '<button class="btn danger" id="sdl" style="margin-right:auto">Hapus</button>' : ''}<button class="btn" data-act="close">Batal</button><button class="btn pri" id="ssv">Simpan layanan</button>`);
+  $('#ssv', el).addEventListener('click', async e => {
+    const b = e.currentTarget; b.disabled = true;
+    try { await call('services.save', { ID: id, Category: $('#sc', el).value, Unit: $('#su', el).value, Name: $('#sn', el).value, Description: $('#sd', el).value, Price: $('#sp', el).value, Active: $('#sa', el).checked }); S.services = null; el.remove(); toast('Layanan tersimpan', 'ok'); refresh(); }
+    catch (x) { errBox(el, x.message); b.disabled = false; }
+  });
+  const del = $('#sdl', el);
+  if (del) del.addEventListener('click', async () => { if (!confirm('Hapus layanan ini?')) return; try { await call('services.delete', { id }); S.services = null; el.remove(); refresh(); } catch (x) { errBox(el, x.message); } });
+}
+
+/* ============================ LAPORAN ============================ */
+PAGES.reports = async tk => {
+  const y = new Date().getFullYear();
+  const f = S.f.rep = S.f.rep || { from: y + '-01-01', to: todayStr() };
+  setView(`${head('Laporan', 'Penjualan dan penerimaan menurut periode.', `<button class="btn" id="rx">Ekspor CSV</button>`)}
+  <div class="card"><div class="row r3"><div class="fg" style="margin:0"><label class="f">Dari tanggal</label><input class="in" type="date" id="rf" value="${f.from}"></div><div class="fg" style="margin:0"><label class="f">Sampai tanggal</label><input class="in" type="date" id="rt" value="${f.to}"></div><div style="align-self:end"><button class="btn dark block" id="rg" style="height:42px">Tampilkan</button></div></div></div><div id="rb"></div>`, tk);
+  const load = async () => {
+    f.from = $('#rf').value; f.to = $('#rt').value;
+    const r = await guard(call('reports.summary', f));
+    if (stale(tk) || !$('#rb')) return;
+    const mx = Math.max(1, ...r.months.map(m => Math.max(m.billed, m.received)));
+    $('#rb').innerHTML = `<div class="stats"><div class="stat"><span>Ditagihkan</span><b>${rp(r.billed)}</b><small>${r.count} invoice</small></div><div class="stat"><span>Diterima</span><b>${rp(r.received)}</b><small>Pada periode ini</small></div><div class="stat"><span>Piutang</span><b>${rp(r.outstanding)}</b><small>Belum dibayar</small></div><div class="stat"><span>Lewat jatuh tempo</span><b style="color:${r.overdue ? 'var(--bad)' : 'inherit'}">${rp(r.overdue)}</b><small>Perlu ditagih</small></div></div>
+    <div class="grid2"><div class="card"><div class="ch"><h3>Per bulan</h3></div>${r.months.length ? r.months.map(m => `<div style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:10px" class="sm"><b>${mlabel(m.key)}</b><span class="mut">${rp(m.billed)} ditagihkan, ${rp(m.received)} diterima</span></div><div class="bar2"><div style="width:${(m.billed / mx * 100).toFixed(1)}%"></div></div></div>`).join('') : '<div class="empty"><b>Tidak ada data</b>Ubah rentang tanggal.</div>'}</div>
+    <div><div class="card"><div class="ch"><h3>Klien teratas</h3></div><ul class="ul">${r.clients.length ? r.clients.map(c => `<li style="cursor:default"><div><b>${esc(c.name)}</b><div class="sm mut">${c.count} invoice</div></div><div class="num"><b>${rp(c.billed)}</b>${c.due > 0 ? `<div class="sm" style="color:var(--bad)">Sisa ${rp(c.due)}</div>` : ''}</div></li>`).join('') : '<li style="cursor:default" class="mut">Tidak ada data</li>'}</ul></div>
+    <div class="card"><div class="ch"><h3>Metode pembayaran</h3></div><ul class="ul">${r.methods.length ? r.methods.map(m => `<li style="cursor:default"><span>${esc(m.method)}</span><b>${rp(m.amount)}</b></li>`).join('') : '<li style="cursor:default" class="mut">Tidak ada data</li>'}</ul></div></div></div>
+    <div class="sub">PPN pada periode ${rp(r.tax)}. Total diskon ${rp(r.discount)}.</div>`;
+  };
+  $('#rg').addEventListener('click', () => load().catch(() => {}));
+  $('#rx').addEventListener('click', async e => {
+    const b = e.currentTarget; b.disabled = true;
+    try { const x = await call('reports.export', { from: $('#rf').value, to: $('#rt').value }); modal('Ekspor selesai', `<p class="sub" style="margin-bottom:14px">${esc(x.name)} tersimpan di Google Drive.</p><a class="lnk" href="${esc(x.downloadUrl)}" target="_blank" rel="noopener">Unduh CSV</a><a class="lnk" href="${esc(x.url)}" target="_blank" rel="noopener">Buka di Drive</a>`, '<button class="btn" data-act="close">Tutup</button>'); }
+    catch (x) { toast(x.message, 'err'); }
+    b.disabled = false;
+  });
+  await load();
+};
+
+/* ============================ PENGGUNA & LOG ============================ */
+PAGES.users = async tk => {
+  S.users = await call('users.list');
+  if (stale(tk)) return;
+  setView(`${head('Pengguna', 'Siapa saja yang bisa masuk, dan apa yang boleh mereka lakukan.', `<button class="btn pri" data-act="userForm">Tambah pengguna</button>`)}
+  <div class="card flush"><div class="tw"><table class="t" style="min-width:600px"><thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Terakhir masuk</th><th>Status</th><th></th></tr></thead><tbody>
+  ${S.users.map(u => `<tr><td><div style="display:flex;gap:12px;align-items:center"><div class="av">${esc((u.Name || '?').charAt(0).toUpperCase())}</div><div><b>${esc(u.Name)}</b><div class="sm mut">${esc(u.Email)}</div></div></div></td><td>${esc(u.Username)}</td><td>${esc(u.Role)}</td><td class="sm">${esc(u.LastLogin || '-')}</td><td>${u.Active ? '<span class="bd on">Aktif</span>' : '<span class="bd off">Nonaktif</span>'}</td><td class="num"><a class="btn sm" data-act="userForm" data-id="${u.ID}">Ubah</a></td></tr>`).join('')}</tbody></table></div></div>
+  <p class="sub">Admin bisa mengelola pengaturan, pengguna, dan menghapus data. Staff bisa membuat dan mengubah invoice, klien, dan pembayaran.</p>`, tk);
+};
+
+function userForm(id) {
+  const u = S.users.find(x => x.ID === id) || { Active: true, Role: 'Staff' };
+  const el = modal(id ? 'Ubah pengguna' : 'Pengguna baru', `<div class="err" role="alert"></div>
+    <div class="row r2"><div class="fg"><label class="f">Nama lengkap</label><input class="in" id="un" value="${esc(u.Name || '')}"></div><div class="fg"><label class="f">Username</label><input class="in" id="uu" value="${esc(u.Username || '')}" autocapitalize="none" autocorrect="off"></div></div>
+    <div class="row r2"><div class="fg"><label class="f">Email</label><input class="in" id="ue" type="email" inputmode="email" value="${esc(u.Email || '')}"></div><div class="fg"><label class="f">Peran</label><select class="in" id="ur"><option value="Staff" ${u.Role === 'Staff' ? 'selected' : ''}>Staff</option><option value="Admin" ${u.Role === 'Admin' ? 'selected' : ''}>Admin</option></select></div></div>
+    <div class="fg"><label class="f">${id ? 'Password baru' : 'Password'}</label><input class="in" id="up" type="password" autocomplete="new-password"><div class="hint">${id ? 'Kosongkan jika tidak ingin mengubah.' : 'Minimal 6 karakter.'}</div></div>
+    <label class="chk"><input type="checkbox" id="ua" ${u.Active ? 'checked' : ''}> Akun aktif</label>`,
+    `${id ? '<button class="btn danger" id="udl" style="margin-right:auto">Hapus</button>' : ''}<button class="btn" data-act="close">Batal</button><button class="btn pri" id="usv">Simpan pengguna</button>`);
+  $('#usv', el).addEventListener('click', async e => {
+    const b = e.currentTarget; b.disabled = true;
+    try { await call('users.save', { ID: id, Name: $('#un', el).value, Username: $('#uu', el).value, Email: $('#ue', el).value, Role: $('#ur', el).value, password: $('#up', el).value, Active: $('#ua', el).checked }); el.remove(); toast('Pengguna tersimpan', 'ok'); refresh(); }
+    catch (x) { errBox(el, x.message); b.disabled = false; }
+  });
+  const del = $('#udl', el);
+  if (del) del.addEventListener('click', async () => { if (!confirm('Hapus pengguna ini?')) return; try { await call('users.delete', { id }); el.remove(); refresh(); } catch (x) { errBox(el, x.message); } });
+}
+
+PAGES.logs = async tk => {
+  const logs = await call('logs.list');
+  if (stale(tk)) return;
+  setView(`${head('Log aktivitas', '300 aktivitas terakhir di sistem.')}<div class="card flush"><div class="tw"><table class="t" style="min-width:560px"><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Detail</th></tr></thead><tbody>
+  ${logs.map(l => `<tr><td class="sm" style="white-space:nowrap">${esc(l.Time)}</td><td>${esc(l.User)}</td><td><b>${esc(l.Action)}</b></td><td class="sm mut">${esc(l.Detail)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Belum ada aktivitas.</td></tr>'}</tbody></table></div></div>`, tk);
+};
+
+/* ============================ PENGATURAN ============================ */
+PAGES.settings = async tk => {
+  const c = S.cfg;
+  const t = (k, label, extra, hint) => `<div class="fg"><label class="f">${label}</label><input class="in" data-s="${k}" value="${esc(c[k] || '')}" ${extra || ''}>${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+  setView(`${head('Pengaturan', 'Profil perusahaan, rekening, dan isi dokumen.', `<button class="btn pri" id="ssave">Simpan pengaturan</button>`)}
+  <div class="card"><div class="ch"><h3>Logo</h3></div><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">${S.logo ? `<img class="logo-prev" src="${S.logo}" alt="Logo">` : '<div class="logo-prev" style="display:flex;align-items:center;justify-content:center;color:#7f8794;font-size:13px">Belum ada</div>'}
+    <div style="flex:1;min-width:220px"><p class="sub" style="margin-bottom:10px">Tampil di aplikasi dan di kepala PDF. Gunakan gambar persegi (PNG atau JPG).</p><input type="file" id="lf" accept="image/png,image/jpeg,image/webp"></div></div></div>
+  <div class="card"><div class="ch"><h3>Profil perusahaan</h3></div><div class="row r2">${t('CompanyName', 'Nama perusahaan')}${t('Tagline', 'Tagline')}</div><div class="fg"><label class="f">Alamat</label><textarea class="in" data-s="Address">${esc(c.Address || '')}</textarea></div><div class="row r2">${t('Phone', 'Telepon')}${t('Email', 'Email', 'type="email"')}</div><div class="row r2">${t('Website', 'Website')}${t('TaxId', 'NPWP')}</div><div class="row r2">${t('SignerName', 'Nama penandatangan')}${t('SignerTitle', 'Jabatan penandatangan')}</div></div>
+  <div class="card"><div class="ch"><h3>Rekening pembayaran</h3></div><div class="row r3">${t('BankName', 'Nama bank')}${t('BankAccount', 'Nomor rekening', 'inputmode="numeric"')}${t('BankHolder', 'Atas nama')}</div></div>
+  <div class="card"><div class="ch"><h3>Dokumen</h3></div><div class="row r4">${t('InvoicePrefix', 'Awalan nomor invoice')}${t('QuotePrefix', 'Awalan nomor penawaran')}${t('TaxPct', 'PPN bawaan (%)', 'type="number" inputmode="decimal"')}${t('CurrencySymbol', 'Simbol mata uang')}</div><div class="row r2">${t('DefaultDueDays', 'Tempo pembayaran (hari)', 'type="number" inputmode="numeric"')}${t('QuoteValidDays', 'Masa berlaku penawaran (hari)', 'type="number" inputmode="numeric"')}</div>
+  <div class="fg"><label class="f">Catatan bawaan</label><textarea class="in" data-s="DefaultNotes">${esc(c.DefaultNotes || '')}</textarea></div><div class="fg"><label class="f">Syarat dan ketentuan bawaan</label><textarea class="in" data-s="DefaultTerms" style="min-height:140px">${esc(c.DefaultTerms || '')}</textarea></div><div class="fg"><label class="f">Teks kaki PDF</label><input class="in" data-s="FooterNote" value="${esc(c.FooterNote || '')}"></div></div>
+  <div class="card"><div class="ch"><h3>Uji sistem</h3><button class="btn sm" id="chk">Jalankan uji</button></div><p class="sub">Memeriksa akses ke Google Sheet, Drive, pembuatan PDF, dan pengiriman email. Jalankan ini jika PDF atau email gagal.</p><div id="chkr" style="margin-top:8px"></div></div>`, tk);
+  $('#ssave').addEventListener('click', async e => {
+    const b = e.currentTarget, p = {}; $$('[data-s]').forEach(i => p[i.dataset.s] = i.value);
+    b.disabled = true;
+    try { S.cfg = await call('settings.save', p); toast('Pengaturan tersimpan', 'ok'); renderShell(); go('settings'); } catch (x) { toast(x.message, 'err'); b.disabled = false; }
+  });
+  $('#lf').addEventListener('change', async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try { const data = await resizeImage(file, 600); const r = await call('settings.logo', { data }); S.logo = r.logo; toast('Logo diperbarui', 'ok'); renderShell(); go('settings'); } catch (x) { toast(x.message || 'Logo gagal diproses', 'err'); }
+  });
+  $('#chk').addEventListener('click', async e => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = 'Memeriksa…';
+    try {
+      const r = await call('system.check');
+      $('#chkr').innerHTML = r.map(x => `<div class="chk-row"><div class="d ${x.ok ? 'y' : 'n'}">${x.ok ? '&#10003;' : '!'}</div><div><b>${esc(x.name)}</b><small>${esc(x.detail)}</small></div></div>`).join('');
+    } catch (x) { toast(x.message, 'err'); }
+    b.disabled = false; b.textContent = 'Jalankan uji';
+  });
+};
+
+function resizeImage(file, max) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onerror = () => rej(new Error('File tidak bisa dibaca.'));
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = () => rej(new Error('File bukan gambar yang valid.'));
+      img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/png').split(',')[1]); };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+function pwModal() {
+  const el = modal('Ganti password', `<div class="err" role="alert"></div>
+    <div class="fg"><label class="f">Password saat ini</label><input class="in" id="p0" type="password" autocomplete="current-password"></div>
+    <div class="fg"><label class="f">Password baru</label><input class="in" id="p1" type="password" autocomplete="new-password"><div class="hint">Minimal 6 karakter dan tidak sama dengan username.</div></div>
+    <div class="fg"><label class="f">Ulangi password baru</label><input class="in" id="p2" type="password" autocomplete="new-password"></div>`,
+    '<button class="btn" data-act="close">Batal</button><button class="btn pri" id="pw">Simpan password</button>');
+  $('#pw', el).addEventListener('click', async e => {
+    if ($('#p1', el).value !== $('#p2', el).value) return errBox(el, 'Konfirmasi password tidak sama.');
+    const b = e.currentTarget; b.disabled = true;
+    try { await call('account.password', { oldPassword: $('#p0', el).value, newPassword: $('#p1', el).value }); S.weak = false; el.remove(); toast('Password berhasil diganti', 'ok'); if (S.page === 'dashboard') refresh(); }
+    catch (x) { errBox(el, x.message); b.disabled = false; }
+  });
+}
+
+/* ============================ EVENTS ============================ */
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  try {
+    switch (a) {
+      case 'nav': go(el.dataset.p); break;
+      case 'menu': $('#side').classList.toggle('open'); $('#ov').classList.toggle('show'); break;
+      case 'reload': refresh(); break;
+      case 'logout': doLogout(); break;
+      case 'close': el.closest('.mo').remove(); break;
+      case 'pwModal': pwModal(); break;
+      case 'newDoc': await docForm(el.dataset.type); break;
+      case 'docFor': { await docForm('Invoice'); const s = $('#fc'); if (s) s.value = id; break; }
+      case 'openDoc': await openDoc(id); break;
+      case 'editDoc': await docForm(null, id, false); break;
+      case 'dupDoc': await docForm(null, id, true); break;
+      case 'saveDoc': await saveDoc(el); break;
+      case 'addRow': addRow(el.closest('.mo')); break;
+      case 'delRow': { const m = el.closest('.mo'); if ($$('#irs .ir', m).length > 1) { el.closest('.ir').remove(); calcForm(m); } break; }
+      case 'quickClient': { const m = el.closest('.mo'); clientForm(null, async nid => { S.clients = await call('clients.list'); const sel = $('#fc', m); sel.innerHTML = clientOpts(nid); }); break; }
+      case 'payForm': payForm(id, Number(el.dataset.bal)); break;
+      case 'delPay': if (confirm('Hapus pembayaran ini?')) { await guard(call('payments.delete', { id })); toast('Pembayaran dihapus', 'ok'); refresh(); await openDoc(el.dataset.doc); } break;
+      case 'preview': await openPreview(id); break;
+      case 'pvClose': closePreview(); break;
+      case 'pvPrint': try { window.print(); } catch (x) { toast('Cetak tidak tersedia di browser ini. Pakai Simpan ke Drive.', 'err'); } break;
+      case 'pdf': await savePdf(el, id); break;
+      case 'emailForm': await emailForm(id); break;
+      case 'convert': if (confirm('Buat invoice dari penawaran ini?')) { const r = await guard(call('docs.convert', { id })); toast('Invoice ' + r.number + ' dibuat', 'ok'); refresh(); await openDoc(r.id); } break;
+      case 'delDoc': if (confirm('Hapus dokumen ini beserta pembayarannya? Tindakan ini tidak bisa dibatalkan.')) { await guard(call('docs.delete', { id })); closeAll(); toast('Dokumen dihapus', 'ok'); refresh(); } break;
+      case 'clientForm': clientForm(id); break;
+      case 'serviceForm': serviceForm(id); break;
+      case 'userForm': userForm(id); break;
+      case 'copy': try { await navigator.clipboard.writeText(el.dataset.t); toast('Tautan disalin', 'ok'); } catch (x) { prompt('Salin tautan:', el.dataset.t); } break;
+    }
+  } catch (x) { /* pesan sudah ditampilkan oleh guard */ }
+});
+
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.dataset.chg === 'status' && t.value) {
+    try { await call('docs.status', { id: t.dataset.id, status: t.value }); toast('Status diperbarui', 'ok'); refresh(); await openDoc(t.dataset.id); } catch (x) { toast(x.message, 'err'); t.value = ''; }
+  }
+  if (t.dataset.chg === 'catalog' && t.value) {
+    const sv = S.services.find(s => s.ID === t.value), m = t.closest('.mo');
+    if (sv && m) {
+      const rows = $$('#irs .ir', m), last = rows[rows.length - 1];
+      if (last && !$('[data-k=description]', last).value.trim() && !$('[data-k=price]', last).value) last.remove();
+      addRow(m, { description: sv.Name + (sv.Description ? '\n' + sv.Description : ''), qty: 1, unit: sv.Unit, price: sv.Price });
+      calcForm(m);
+    }
+    t.value = '';
+  }
+  const m = t.closest('.mo'); if (m && $('#df', m) && t.id === 'dt') calcForm(m);
+});
+document.addEventListener('input', e => { const m = e.target.closest('.mo'); if (m && $('#df', m) && (e.target.closest('#irs') || ['dt', 'dv', 'tp'].indexOf(e.target.id) > -1)) calcForm(m); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const mo = $$('.mo'); if (mo.length) mo[mo.length - 1].remove(); else if ($('#pv')) closePreview();
+});
+
+boot();
+</script>
+</body>
+</html>

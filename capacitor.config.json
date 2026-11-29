@@ -1,0 +1,10 @@
+{
+  "appId": "com.gustzy.official",
+  "appName": "GUSTZY OFFICIAL SYSTEM",
+  "webDir": "dist",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

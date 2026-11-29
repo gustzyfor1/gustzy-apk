@@ -1,0 +1,1135 @@
+/**
+ * ==========================================================================
+ *  GUSTZY OFFICIAL — Business Management Suite
+ *  Invoice • Penawaran • Klien • Katalog Layanan • Pembayaran • PDF • Laporan
+ *  Backend: Google Apps Script   |   Database: Google Sheets
+ * ==========================================================================
+ *  Cara pakai: tempel file ini sebagai Code.gs dan buat file HTML bernama
+ *  "Index" (isi dari Index.html) di project Apps Script yang dibuat lewat
+ *  Google Sheet (Extensions -> Apps Script). Lalu Deploy -> Web app.
+ * ==========================================================================
+ */
+
+// ID Google Sheet database (bagian di URL antara /d/ dan /edit)
+const SPREADSHEET_ID = '1ffS3smxKrQjGCUrJSfHpuqXlpbiSFM04CqammMWy5sE';
+
+const TZ = 'Asia/Jakarta';
+const SESSION_SECONDS = 21600; // 6 jam (batas maksimal CacheService)
+const MAX_FAILS = 5;
+const LOCK_SECONDS = 600;
+const SCHEMA_VERSION = '1';
+
+const SCHEMA = {
+  Settings: ['Key', 'Value'],
+  Users: ['ID', 'Username', 'Name', 'Email', 'Role', 'PasswordHash', 'Salt', 'Active', 'CreatedAt', 'LastLogin'],
+  Clients: ['ID', 'Name', 'Company', 'Email', 'Phone', 'Address', 'NPWP', 'Notes', 'CreatedAt', 'UpdatedAt'],
+  Services: ['ID', 'Category', 'Name', 'Description', 'Unit', 'Price', 'Active'],
+  Documents: ['ID', 'Number', 'Type', 'Date', 'DueDate', 'ClientID', 'ClientName', 'Subject', 'Subtotal',
+    'DiscountPct', 'DiscountAmt', 'TaxPct', 'TaxAmt', 'Total', 'Paid', 'Balance', 'Status', 'Notes', 'Terms',
+    'PdfUrl', 'PdfId', 'SourceID', 'CreatedBy', 'CreatedAt', 'UpdatedAt'],
+  Items: ['DocID', 'Line', 'Description', 'Qty', 'Unit', 'Price', 'Amount'],
+  Payments: ['ID', 'DocID', 'Date', 'Amount', 'Method', 'Reference', 'Note', 'CreatedBy', 'CreatedAt'],
+  Logs: ['Time', 'User', 'Action', 'Detail']
+};
+
+const TEXT_COLS = ['ID', 'Number', 'Date', 'DueDate', 'Phone', 'NPWP', 'DocID', 'ClientID', 'SourceID', 'Key', 'Value',
+  'Username', 'Reference', 'Salt', 'PasswordHash', 'CreatedAt', 'UpdatedAt', 'LastLogin', 'Time', 'PdfId'];
+const NUM_COLS = ['Subtotal', 'DiscountPct', 'DiscountAmt', 'TaxPct', 'TaxAmt', 'Total', 'Paid', 'Balance', 'Qty', 'Price', 'Amount', 'Line'];
+const STAMP_COLS = ['CreatedAt', 'UpdatedAt', 'LastLogin', 'Time'];
+
+const STATUS = {
+  Invoice: ['Draft', 'Sent', 'Partial', 'Paid', 'Cancelled'],
+  Quotation: ['Draft', 'Sent', 'Accepted', 'Rejected', 'Converted']
+};
+
+const DEFAULTS = {
+  CompanyName: 'Gustzy Official',
+  Tagline: 'Web Development • Mobile App • POS System',
+  Address: '', Phone: '', Email: '', Website: '', TaxId: '',
+  BankName: '', BankAccount: '', BankHolder: '',
+  InvoicePrefix: 'INV', QuotePrefix: 'QT',
+  TaxPct: '11', DefaultDueDays: '14', QuoteValidDays: '14', CurrencySymbol: 'Rp',
+  DefaultTerms: '1. Pembayaran dilakukan paling lambat pada tanggal jatuh tempo.\n2. Pengerjaan dimulai setelah pembayaran uang muka (DP) diterima.\n3. Pembayaran yang telah dilakukan tidak dapat dikembalikan.\n4. Perubahan di luar lingkup yang disepakati dikenakan biaya tambahan.\n5. Source code, akses, dan serah terima proyek diberikan setelah pelunasan.',
+  DefaultNotes: 'Terima kasih atas kepercayaan Anda kepada Gustzy Official.',
+  FooterNote: 'Dokumen ini diterbitkan secara elektronik dan sah tanpa tanda tangan basah.',
+  SignerName: '', SignerTitle: '',
+  LogoFileId: '', PdfFolderId: ''
+};
+const EDITABLE = Object.keys(DEFAULTS).filter(function (k) { return ['LogoFileId', 'PdfFolderId'].indexOf(k) === -1; });
+
+const SERVICES_SEED = [
+  ['Website', 'Website Company Profile', 'Desain responsif hingga 8 halaman, CMS, SEO dasar, SSL, dan optimasi kecepatan', 'paket', 3500000],
+  ['Website', 'Landing Page', 'Satu halaman konversi tinggi, formulir kontak, integrasi WhatsApp dan analytics', 'paket', 1500000],
+  ['Website', 'Toko Online (E-Commerce)', 'Katalog produk, keranjang, checkout, payment gateway, dan manajemen pesanan', 'paket', 9000000],
+  ['Aplikasi', 'Web App Custom', 'Analisis kebutuhan, desain sistem, pengembangan fullstack, dashboard admin, dan hak akses pengguna', 'paket', 15000000],
+  ['Aplikasi', 'Aplikasi Mobile Android', 'Pengembangan aplikasi Android, integrasi API, dan publikasi Play Store', 'paket', 20000000],
+  ['Aplikasi', 'Aplikasi Mobile iOS & Android', 'Pengembangan lintas platform, push notification, publikasi App Store dan Play Store', 'paket', 30000000],
+  ['POS', 'Aplikasi POS Retail / Kasir', 'Kasir, manajemen stok, laporan penjualan, cetak struk thermal, multi-user dan multi-outlet', 'paket', 12500000],
+  ['POS', 'Aplikasi POS Restoran / F&B', 'Order meja, kitchen display, split bill, stok bahan baku, dan laporan penjualan', 'paket', 15000000],
+  ['Desain', 'UI/UX Design', 'Riset pengguna, wireframe, prototype interaktif, dan design system', 'paket', 3000000],
+  ['Layanan', 'Integrasi API & Payment Gateway', 'Integrasi pembayaran, notifikasi, ekspedisi, atau layanan pihak ketiga', 'paket', 5000000],
+  ['Layanan', 'Maintenance & Support Bulanan', 'Monitoring, backup, perbaikan bug, dan pembaruan keamanan', 'bulan', 750000],
+  ['Layanan', 'Domain & Hosting Tahunan', 'Registrasi domain, hosting SSD, SSL, dan email bisnis', 'tahun', 1000000],
+  ['Layanan', 'Pelatihan & Onboarding', 'Pelatihan penggunaan sistem untuk tim klien beserta dokumentasi', 'sesi', 1500000]
+];
+
+/* ======================================================================
+ *  ENTRY POINT
+ * ====================================================================== */
+
+function doGet() {
+  init_();
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle('Gustzy Official — Business Suite')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+const ROUTES = {
+  'bootstrap': { run: bootstrap_ },
+  'dashboard': { run: dashboard_ },
+  'clients.list': { run: clientsList_ },
+  'clients.save': { run: clientSave_ },
+  'clients.delete': { run: clientDelete_ },
+  'services.list': { run: servicesList_ },
+  'services.save': { run: serviceSave_ },
+  'services.delete': { run: serviceDelete_ },
+  'docs.list': { run: docsList_ },
+  'docs.get': { run: docsGet_ },
+  'docs.save': { run: docSave_ },
+  'docs.status': { run: docStatus_ },
+  'docs.convert': { run: docConvert_ },
+  'docs.pdf': { run: docPdf_ },
+  'docs.html': { run: docHtml_ },
+  'system.check': { admin: true, run: systemCheck_ },
+  'docs.email': { run: docEmail_ },
+  'docs.delete': { admin: true, run: docDelete_ },
+  'payments.add': { run: paymentAdd_ },
+  'payments.delete': { admin: true, run: paymentDelete_ },
+  'reports.summary': { run: reportSummary_ },
+  'reports.export': { run: reportExport_ },
+  'settings.save': { admin: true, run: settingsSave_ },
+  'settings.logo': { admin: true, run: settingsLogo_ },
+  'users.list': { admin: true, run: usersList_ },
+  'users.save': { admin: true, run: userSave_ },
+  'users.delete': { admin: true, run: userDelete_ },
+  'account.password': { run: accountPassword_ },
+  'logs.list': { admin: true, run: logsList_ }
+};
+
+function api(action, token, payload) {
+  try {
+    init_();
+    payload = payload || {};
+    if (action === 'publicInfo') return { ok: true, data: publicInfo_() };
+    if (action === 'login') return { ok: true, data: login_(payload) };
+    if (action === 'logout') {
+      if (token) CacheService.getScriptCache().remove('S_' + token);
+      return { ok: true, data: true };
+    }
+    const user = session_(token);
+    const route = ROUTES[action];
+    if (!route) throw new Error('Aksi tidak dikenal: ' + action);
+    if (route.admin && user.role !== 'Admin') throw new Error('Akses ditolak. Fitur ini khusus Admin.');
+    return { ok: true, data: route.run(user, payload) };
+  } catch (e) {
+    return { ok: false, error: String(e && e.message ? e.message : e) };
+  }
+}
+
+/* ======================================================================
+ *  INISIALISASI DATABASE
+ * ====================================================================== */
+
+function init_() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('SCHEMA_VERSION') === SCHEMA_VERSION) return;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    if (props.getProperty('SCHEMA_VERSION') === SCHEMA_VERSION) return;
+    const ss = ss_();
+    Object.keys(SCHEMA).forEach(function (name) {
+      let sh = ss.getSheetByName(name);
+      if (!sh) sh = ss.insertSheet(name);
+      const headers = SCHEMA[name];
+      if (sh.getLastRow() === 0) {
+        sh.getRange(1, 1, 1, headers.length).setValues([headers])
+          .setFontWeight('bold').setBackground('#111111').setFontColor('#D4AF37');
+        sh.setFrozenRows(1);
+      }
+      headers.forEach(function (h, i) {
+        if (TEXT_COLS.indexOf(h) > -1) sh.getRange(1, i + 1, sh.getMaxRows(), 1).setNumberFormat('@');
+      });
+    });
+    seed_();
+    ss.getSheets().forEach(function (sh) {
+      if (!SCHEMA[sh.getName()] && sh.getLastRow() === 0 && ss.getSheets().length > 1) {
+        try { ss.deleteSheet(sh); } catch (e) { /* abaikan */ }
+      }
+    });
+    props.setProperty('SCHEMA_VERSION', SCHEMA_VERSION);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function seed_() {
+  if (table_('Settings').length === 0) {
+    insertMany_('Settings', Object.keys(DEFAULTS).map(function (k) { return { Key: k, Value: DEFAULTS[k] }; }));
+  }
+  if (table_('Users').length === 0) {
+    const salt = Utilities.getUuid();
+    insert_('Users', {
+      ID: newId_('U'), Username: 'admin', Name: 'Administrator', Email: '', Role: 'Admin',
+      PasswordHash: hash_('admin', salt), Salt: salt, Active: true, CreatedAt: nowStr_(), LastLogin: ''
+    });
+  }
+  if (table_('Services').length === 0) {
+    insertMany_('Services', SERVICES_SEED.map(function (r) {
+      return { ID: newId_('S'), Category: r[0], Name: r[1], Description: r[2], Unit: r[3], Price: r[4], Active: true };
+    }));
+  }
+}
+
+/* ======================================================================
+ *  HELPER DATABASE (Google Sheets)
+ * ====================================================================== */
+
+let _ss = null;
+function ss_() {
+  if (_ss) return _ss;
+  const props = PropertiesService.getScriptProperties();
+  let s = null;
+  const id = SPREADSHEET_ID || props.getProperty('SPREADSHEET_ID');
+  if (id) {
+    try { s = SpreadsheetApp.openById(id); } catch (e) { s = null; }
+  }
+  if (!s) {
+    try { s = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) { s = null; }
+    if (s) props.setProperty('SPREADSHEET_ID', s.getId());
+  }
+  if (!s) throw new Error('Spreadsheet belum terhubung. Di editor Apps Script, pilih fungsi "setup" lalu klik Run satu kali.');
+  _ss = s;
+  return s;
+}
+
+/** Jalankan SEKALI dari editor Apps Script (pilih "setup" lalu Run) untuk menghubungkan Sheet. */
+function setup() {
+  const s = SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+  if (!s) throw new Error('Spreadsheet tidak ditemukan. Isi SPREADSHEET_ID di bagian atas Code.gs.');
+  PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', s.getId());
+  _ss = s;
+  init_();
+  Logger.log('Siap. Spreadsheet terhubung: ' + s.getName());
+}
+
+function cell_(h, v) {
+  if (v instanceof Date) return Utilities.formatDate(v, TZ, STAMP_COLS.indexOf(h) > -1 ? 'yyyy-MM-dd HH:mm:ss' : 'yyyy-MM-dd');
+  if (NUM_COLS.indexOf(h) > -1) return Number(v) || 0;
+  if (h === 'Active') return v === true || String(v).toUpperCase() === 'TRUE';
+  if (v === null || v === undefined) return '';
+  return typeof v === 'string' ? v : String(v);
+}
+
+function table_(name) {
+  const sh = ss_().getSheetByName(name);
+  const headers = SCHEMA[name];
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  const vals = sh.getRange(2, 1, last - 1, headers.length).getValues();
+  const out = [];
+  for (let i = 0; i < vals.length; i++) {
+    const r = vals[i];
+    if (r.join('') === '') continue;
+    const o = { _row: i + 2 };
+    for (let c = 0; c < headers.length; c++) o[headers[c]] = cell_(headers[c], r[c]);
+    out.push(o);
+  }
+  return out;
+}
+
+function insertMany_(name, objs) {
+  if (!objs.length) return;
+  const sh = ss_().getSheetByName(name);
+  const headers = SCHEMA[name];
+  const start = sh.getLastRow() + 1;
+  const end = start + objs.length - 1;
+  if (end > sh.getMaxRows()) {
+    const oldMax = sh.getMaxRows();
+    const add = Math.max(500, end - oldMax);
+    sh.insertRowsAfter(oldMax, add);
+    headers.forEach(function (h, i) {
+      if (TEXT_COLS.indexOf(h) > -1) sh.getRange(oldMax + 1, i + 1, add, 1).setNumberFormat('@');
+    });
+  }
+  const rows = objs.map(function (o) {
+    return headers.map(function (h) { return o[h] === undefined ? '' : o[h]; });
+  });
+  sh.getRange(start, 1, rows.length, headers.length).setValues(rows);
+}
+
+function insert_(name, obj) { insertMany_(name, [obj]); }
+
+function update_(name, row, patch) {
+  const sh = ss_().getSheetByName(name);
+  const headers = SCHEMA[name];
+  const rng = sh.getRange(row, 1, 1, headers.length);
+  const cur = rng.getValues()[0];
+  headers.forEach(function (h, i) { if (patch[h] !== undefined) cur[i] = patch[h]; });
+  rng.setValues([cur]);
+}
+
+function deleteRows_(name, rows) {
+  const sh = ss_().getSheetByName(name);
+  rows.slice().sort(function (a, b) { return b - a; }).forEach(function (r) { sh.deleteRow(r); });
+}
+
+function deleteWhere_(name, col, value) {
+  const rows = table_(name).filter(function (o) { return o[col] === value; }).map(function (o) { return o._row; });
+  deleteRows_(name, rows);
+}
+
+function byId_(name, id) {
+  const rows = table_(name);
+  for (let i = 0; i < rows.length; i++) if (rows[i].ID === id) return rows[i];
+  return null;
+}
+
+function pub_(arr) {
+  return arr.map(function (o) { const c = Object.assign({}, o); delete c._row; return c; });
+}
+
+function newId_(prefix) { return prefix + Utilities.getUuid().replace(/-/g, '').slice(0, 8).toUpperCase(); }
+function nowStr_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'); }
+function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
+function addDays_(s, n) {
+  const p = String(s).split('-').map(Number);
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10);
+}
+function num_(v) { const n = Number(String(v === undefined || v === null ? 0 : v).replace(/,/g, '')); return isFinite(n) ? n : 0; }
+function clamp_(n, a, b) { return Math.min(b, Math.max(a, n)); }
+
+/* ----- Pengaturan ----- */
+
+function settings_() {
+  const map = {};
+  table_('Settings').forEach(function (r) { map[r.Key] = r.Value; });
+  return Object.assign({}, DEFAULTS, map);
+}
+
+function setSetting_(key, value) {
+  const rows = table_('Settings');
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].Key === key) { update_('Settings', rows[i]._row, { Value: String(value) }); return; }
+  }
+  insert_('Settings', { Key: key, Value: String(value) });
+}
+
+function publicSettings_(s) {
+  const o = {};
+  EDITABLE.forEach(function (k) { o[k] = s[k]; });
+  o.HasLogo = !!s.LogoFileId;
+  return o;
+}
+
+function log_(user, action, detail) {
+  try { insert_('Logs', { Time: nowStr_(), User: user && user.username ? user.username : '-', Action: action, Detail: detail || '' }); } catch (e) { /* abaikan */ }
+}
+
+/* ======================================================================
+ *  AUTENTIKASI
+ * ====================================================================== */
+
+function hash_(pw, salt) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + pw, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+}
+
+function login_(p) {
+  const username = String(p.username || '').trim().toLowerCase();
+  const password = String(p.password || '');
+  if (!username || !password) throw new Error('Username dan password wajib diisi.');
+  const cache = CacheService.getScriptCache();
+  const fk = 'F_' + username;
+  const fails = Number(cache.get(fk) || 0);
+  if (fails >= MAX_FAILS) throw new Error('Terlalu banyak percobaan gagal. Coba lagi dalam 10 menit.');
+  const u = table_('Users').filter(function (x) { return String(x.Username).toLowerCase() === username && x.Active; })[0];
+  if (!u || hash_(password, u.Salt) !== u.PasswordHash) {
+    cache.put(fk, String(fails + 1), LOCK_SECONDS);
+    throw new Error('Username atau password salah.');
+  }
+  cache.remove(fk);
+  const token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  const sess = { id: u.ID, username: u.Username, name: u.Name, role: u.Role };
+  cache.put('S_' + token, JSON.stringify(sess), SESSION_SECONDS);
+  update_('Users', u._row, { LastLogin: nowStr_() });
+  log_(sess, 'LOGIN', '');
+  return { token: token, user: sess, weakPassword: password === 'admin' || password === u.Username };
+}
+
+function session_(token) {
+  if (!token) throw new Error('SESSION_EXPIRED');
+  const raw = CacheService.getScriptCache().get('S_' + token);
+  if (!raw) throw new Error('SESSION_EXPIRED');
+  const u = JSON.parse(raw);
+  const cache = CacheService.getScriptCache();
+  const ck = 'UC_' + u.id;
+  const hit = cache.get(ck);
+  let cur;
+  if (hit) {
+    cur = JSON.parse(hit);
+  } else {
+    const row = table_('Users').filter(function (x) { return x.ID === u.id; })[0];
+    if (!row || !row.Active) throw new Error('SESSION_EXPIRED');
+    cur = { role: row.Role, name: row.Name };
+    cache.put(ck, JSON.stringify(cur), 120);
+  }
+  u.role = cur.role;
+  u.name = cur.name;
+  return u;
+}
+
+function publicInfo_() {
+  const s = settings_();
+  return { name: s.CompanyName, tagline: s.Tagline, logo: logoDataUri_(s) };
+}
+
+function bootstrap_(user) {
+  const s = settings_();
+  return { user: user, settings: publicSettings_(s), logo: logoDataUri_(s) };
+}
+
+function logoDataUri_(s) {
+  if (!s.LogoFileId) return '';
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('LOGO_' + s.LogoFileId);
+  if (hit) return hit;
+  try {
+    const blob = DriveApp.getFileById(s.LogoFileId).getBlob();
+    const uri = 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes());
+    if (uri.length < 95000) cache.put('LOGO_' + s.LogoFileId, uri, 21600);
+    return uri;
+  } catch (e) {
+    return '';
+  }
+}
+
+/* ======================================================================
+ *  DASHBOARD
+ * ====================================================================== */
+
+function eff_(d, today) {
+  if (d.Type === 'Invoice' && (d.Status === 'Sent' || d.Status === 'Partial') && d.Balance > 0 && d.DueDate && d.DueDate < today) return 'Overdue';
+  return d.Status;
+}
+
+function live_(d) { return d.Type === 'Invoice' && ['Draft', 'Cancelled'].indexOf(d.Status) === -1; }
+
+function monthKeys_(n) {
+  const t = today_().split('-').map(Number);
+  const keys = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(t[0], t[1] - 1 - i, 1));
+    keys.push(d.toISOString().slice(0, 7));
+  }
+  return keys;
+}
+
+function dashboard_() {
+  const today = today_();
+  const docs = table_('Documents');
+  const pays = table_('Payments');
+  const inv = docs.filter(live_);
+  const invIds = {};
+  inv.forEach(function (d) { invIds[d.ID] = true; });
+  const billed = sum_(inv, 'Total');
+  const received = pays.filter(function (p) { return invIds[p.DocID]; }).reduce(function (s, p) { return s + p.Amount; }, 0);
+  const open = inv.filter(function (d) { return d.Balance > 0; });
+  const overdue = open.filter(function (d) { return eff_(d, today) === 'Overdue'; });
+  const months = monthKeys_(6).map(function (k) {
+    return {
+      key: k,
+      billed: sum_(inv.filter(function (d) { return d.Date.slice(0, 7) === k; }), 'Total'),
+      received: pays.filter(function (p) { return invIds[p.DocID] && p.Date.slice(0, 7) === k; }).reduce(function (s, p) { return s + p.Amount; }, 0)
+    };
+  });
+  const slim = function (d) {
+    return { ID: d.ID, Number: d.Number, Type: d.Type, Date: d.Date, DueDate: d.DueDate, ClientName: d.ClientName, Subject: d.Subject, Total: d.Total, Balance: d.Balance, Status: eff_(d, today) };
+  };
+  const recent = docs.slice().sort(function (a, b) { return (b.CreatedAt + b.Number).localeCompare(a.CreatedAt + a.Number); }).slice(0, 8).map(slim);
+  const upcoming = open.slice().sort(function (a, b) { return a.DueDate.localeCompare(b.DueDate); }).slice(0, 6).map(slim);
+  return {
+    today: today,
+    kpi: {
+      billed: billed, received: received, outstanding: sum_(open, 'Balance'),
+      overdueCount: overdue.length, overdueAmount: sum_(overdue, 'Balance'),
+      invoiceCount: docs.filter(function (d) { return d.Type === 'Invoice'; }).length,
+      quoteOpen: docs.filter(function (d) { return d.Type === 'Quotation' && (d.Status === 'Draft' || d.Status === 'Sent'); }).length,
+      clientCount: table_('Clients').length
+    },
+    months: months, recent: recent, upcoming: upcoming
+  };
+}
+
+function sum_(arr, key) { return arr.reduce(function (s, o) { return s + (Number(o[key]) || 0); }, 0); }
+
+/* ======================================================================
+ *  KLIEN
+ * ====================================================================== */
+
+function clientsList_() {
+  const agg = {};
+  table_('Documents').filter(live_).forEach(function (d) {
+    const a = agg[d.ClientID] = agg[d.ClientID] || { billed: 0, due: 0, invoices: 0 };
+    a.billed += d.Total; a.due += d.Balance; a.invoices++;
+  });
+  return pub_(table_('Clients')).map(function (c) {
+    const a = agg[c.ID] || { billed: 0, due: 0, invoices: 0 };
+    return Object.assign(c, a);
+  }).sort(function (a, b) { return (a.Company || a.Name).toLowerCase().localeCompare((b.Company || b.Name).toLowerCase()); });
+}
+
+function clientSave_(user, p) {
+  const name = String(p.Name || '').trim();
+  const company = String(p.Company || '').trim();
+  if (!name && !company) throw new Error('Nama kontak atau nama perusahaan wajib diisi.');
+  const email = String(p.Email || '').trim();
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Format email tidak valid.');
+  const data = {
+    Name: name, Company: company, Email: email, Phone: String(p.Phone || '').trim(),
+    Address: String(p.Address || '').trim(), NPWP: String(p.NPWP || '').trim(), Notes: String(p.Notes || '').trim(), UpdatedAt: nowStr_()
+  };
+  if (p.ID) {
+    const c = byId_('Clients', p.ID);
+    if (!c) throw new Error('Klien tidak ditemukan.');
+    update_('Clients', c._row, data);
+    docsRename_(c.ID, company || name);
+    log_(user, 'KLIEN_UBAH', company || name);
+    return { ID: c.ID };
+  }
+  const id = newId_('C');
+  insert_('Clients', Object.assign({ ID: id, CreatedAt: nowStr_() }, data));
+  log_(user, 'KLIEN_BARU', company || name);
+  return { ID: id };
+}
+
+function docsRename_(clientId, label) {
+  table_('Documents').forEach(function (d) {
+    if (d.ClientID === clientId && d.ClientName !== label) update_('Documents', d._row, { ClientName: label });
+  });
+}
+
+function clientDelete_(user, p) {
+  const c = byId_('Clients', p.id);
+  if (!c) throw new Error('Klien tidak ditemukan.');
+  if (table_('Documents').some(function (d) { return d.ClientID === c.ID; })) {
+    throw new Error('Klien ini memiliki invoice/penawaran dan tidak dapat dihapus.');
+  }
+  deleteRows_('Clients', [c._row]);
+  log_(user, 'KLIEN_HAPUS', c.Company || c.Name);
+  return true;
+}
+
+/* ======================================================================
+ *  KATALOG LAYANAN
+ * ====================================================================== */
+
+function servicesList_() {
+  return pub_(table_('Services')).sort(function (a, b) { return (a.Category + a.Name).localeCompare(b.Category + b.Name); });
+}
+
+function serviceSave_(user, p) {
+  const name = String(p.Name || '').trim();
+  if (!name) throw new Error('Nama layanan wajib diisi.');
+  const data = {
+    Category: String(p.Category || 'Layanan').trim(), Name: name, Description: String(p.Description || '').trim(),
+    Unit: String(p.Unit || 'paket').trim(), Price: num_(p.Price), Active: p.Active !== false
+  };
+  if (p.ID) {
+    const sv = byId_('Services', p.ID);
+    if (!sv) throw new Error('Layanan tidak ditemukan.');
+    update_('Services', sv._row, data);
+    log_(user, 'LAYANAN_UBAH', name);
+    return { ID: sv.ID };
+  }
+  const id = newId_('S');
+  insert_('Services', Object.assign({ ID: id }, data));
+  log_(user, 'LAYANAN_BARU', name);
+  return { ID: id };
+}
+
+function serviceDelete_(user, p) {
+  const sv = byId_('Services', p.id);
+  if (!sv) throw new Error('Layanan tidak ditemukan.');
+  deleteRows_('Services', [sv._row]);
+  log_(user, 'LAYANAN_HAPUS', sv.Name);
+  return true;
+}
+
+/* ======================================================================
+ *  DOKUMEN (INVOICE & PENAWARAN)
+ * ====================================================================== */
+
+function calc_(items, discountType, discountValue, taxPct) {
+  let subtotal = 0;
+  const clean = (items || []).filter(function (i) { return String(i.description || '').trim(); }).map(function (i, idx) {
+    const qty = num_(i.qty), price = num_(i.price);
+    const amount = Math.round(qty * price);
+    subtotal += amount;
+    return { Line: idx + 1, Description: String(i.description).trim(), Qty: qty, Unit: String(i.unit || '').trim(), Price: price, Amount: amount };
+  });
+  let discountPct = 0, discountAmt = 0;
+  if (discountType === 'percent') {
+    discountPct = clamp_(num_(discountValue), 0, 100);
+    discountAmt = Math.round(subtotal * discountPct / 100);
+  } else {
+    discountAmt = clamp_(Math.round(num_(discountValue)), 0, subtotal);
+  }
+  const taxable = subtotal - discountAmt;
+  const tPct = clamp_(num_(taxPct), 0, 100);
+  const taxAmt = Math.round(taxable * tPct / 100);
+  return { items: clean, subtotal: subtotal, discountPct: discountPct, discountAmt: discountAmt, taxPct: tPct, taxAmt: taxAmt, total: taxable + taxAmt };
+}
+
+function nextNumber_(type, dateStr) {
+  const s = settings_();
+  const prefix = (type === 'Invoice' ? s.InvoicePrefix : s.QuotePrefix) || (type === 'Invoice' ? 'INV' : 'QT');
+  const ym = String(dateStr).slice(0, 7).replace('-', '');
+  const key = 'Counter_' + prefix + '_' + ym;
+  const n = (parseInt(s[key], 10) || 0) + 1;
+  setSetting_(key, String(n));
+  return prefix + '-' + ym + '-' + ('0000' + n).slice(-4);
+}
+
+function docSave_(user, p) {
+  const type = p.type === 'Quotation' ? 'Quotation' : 'Invoice';
+  const client = p.clientId ? byId_('Clients', p.clientId) : null;
+  if (!client) throw new Error('Pilih klien terlebih dahulu.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ''))) throw new Error('Tanggal dokumen tidak valid.');
+  const c = calc_(p.items, p.discountType, p.discountValue, p.taxPct);
+  if (!c.items.length) throw new Error('Tambahkan minimal satu item.');
+  if (c.total < 0) throw new Error('Total tidak valid.');
+  const status = STATUS[type].indexOf(p.status) > -1 ? p.status : 'Draft';
+  const due = /^\d{4}-\d{2}-\d{2}$/.test(String(p.dueDate || '')) ? p.dueDate : (type === 'Invoice' ? p.date : '');
+  if (due && due < p.date && type === 'Invoice') throw new Error('Jatuh tempo tidak boleh sebelum tanggal invoice.');
+  const now = nowStr_();
+  const base = {
+    Date: p.date, DueDate: due, ClientID: client.ID, ClientName: client.Company || client.Name,
+    Subject: String(p.subject || '').trim(), Subtotal: c.subtotal, DiscountPct: c.discountPct, DiscountAmt: c.discountAmt,
+    TaxPct: c.taxPct, TaxAmt: c.taxAmt, Total: c.total, Notes: String(p.notes || '').trim(), Terms: String(p.terms || '').trim(),
+    UpdatedAt: now
+  };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  let id, number;
+  try {
+    const existing = p.id ? byId_('Documents', p.id) : null;
+    if (p.id && !existing) throw new Error('Dokumen tidak ditemukan.');
+    if (existing) {
+      id = existing.ID; number = existing.Number;
+      update_('Documents', existing._row, Object.assign(base, { Status: status }));
+      deleteWhere_('Items', 'DocID', id);
+      log_(user, 'DOKUMEN_UBAH', number);
+    } else {
+      id = newId_('D');
+      number = nextNumber_(type, p.date);
+      insert_('Documents', Object.assign({
+        ID: id, Number: number, Type: type, Paid: 0, Balance: c.total, Status: status,
+        PdfUrl: '', PdfId: '', SourceID: p.sourceId || '', CreatedBy: user.name, CreatedAt: now
+      }, base));
+      log_(user, 'DOKUMEN_BARU', number);
+    }
+    insertMany_('Items', c.items.map(function (i) { return Object.assign({ DocID: id }, i); }));
+    recalc_(id);
+  } finally {
+    lock.releaseLock();
+  }
+  return { id: id, number: number };
+}
+
+function recalc_(docId) {
+  const doc = byId_('Documents', docId);
+  if (!doc) return;
+  if (doc.Type !== 'Invoice') {
+    update_('Documents', doc._row, { Paid: 0, Balance: doc.Total });
+    return;
+  }
+  const paid = table_('Payments').filter(function (x) { return x.DocID === docId; }).reduce(function (s, x) { return s + x.Amount; }, 0);
+  let status = doc.Status;
+  if (status !== 'Cancelled') {
+    if (doc.Total > 0 && paid >= doc.Total) status = 'Paid';
+    else if (paid > 0) status = 'Partial';
+    else if (status === 'Paid' || status === 'Partial') status = 'Sent';
+  }
+  update_('Documents', doc._row, { Paid: paid, Balance: Math.max(0, doc.Total - paid), Status: status });
+}
+
+function docsList_(user, p) {
+  const today = today_();
+  const q = String(p.q || '').toLowerCase().trim();
+  let rows = table_('Documents').filter(function (d) { return d.Type === p.type; });
+  rows.forEach(function (d) { d.Status = eff_(d, today); });
+  if (p.status) rows = rows.filter(function (d) { return d.Status === p.status; });
+  if (q) rows = rows.filter(function (d) { return (d.Number + ' ' + d.ClientName + ' ' + d.Subject).toLowerCase().indexOf(q) > -1; });
+  rows.sort(function (a, b) { return (b.Date + b.Number).localeCompare(a.Date + a.Number); });
+  const total = rows.length;
+  const lite = rows.slice(0, 300).map(function (d) {
+    return { ID: d.ID, Number: d.Number, Type: d.Type, Date: d.Date, DueDate: d.DueDate, ClientName: d.ClientName, Subject: d.Subject, Total: d.Total, Paid: d.Paid, Balance: d.Balance, Status: d.Status };
+  });
+  return { total: total, rows: lite, sumTotal: sum_(rows, 'Total'), sumBalance: p.type === 'Invoice' ? sum_(rows.filter(function (d) { return d.Status !== 'Cancelled' && d.Status !== 'Draft'; }), 'Balance') : 0 };
+}
+
+function docsGet_(user, p) {
+  const doc = byId_('Documents', p.id);
+  if (!doc) throw new Error('Dokumen tidak ditemukan.');
+  doc.Status = eff_(doc, today_());
+  const items = pub_(table_('Items').filter(function (i) { return i.DocID === doc.ID; }).sort(function (a, b) { return a.Line - b.Line; }));
+  const pays = pub_(table_('Payments').filter(function (x) { return x.DocID === doc.ID; }).sort(function (a, b) { return (a.Date + a.CreatedAt).localeCompare(b.Date + b.CreatedAt); }));
+  const client = byId_('Clients', doc.ClientID);
+  return { doc: pub_([doc])[0], items: items, payments: pays, client: client ? pub_([client])[0] : null };
+}
+
+function docStatus_(user, p) {
+  const doc = byId_('Documents', p.id);
+  if (!doc) throw new Error('Dokumen tidak ditemukan.');
+  if (STATUS[doc.Type].indexOf(p.status) === -1) throw new Error('Status tidak valid.');
+  if (doc.Type === 'Invoice' && (p.status === 'Paid' || p.status === 'Partial')) {
+    throw new Error('Status Lunas/Dibayar Sebagian otomatis berubah saat pembayaran dicatat.');
+  }
+  update_('Documents', doc._row, { Status: p.status, UpdatedAt: nowStr_() });
+  recalc_(doc.ID);
+  log_(user, 'STATUS_' + p.status.toUpperCase(), doc.Number);
+  return true;
+}
+
+function docConvert_(user, p) {
+  const q = byId_('Documents', p.id);
+  if (!q || q.Type !== 'Quotation') throw new Error('Penawaran tidak ditemukan.');
+  if (q.Status === 'Converted') throw new Error('Penawaran ini sudah dikonversi menjadi invoice.');
+  const s = settings_();
+  const items = table_('Items').filter(function (i) { return i.DocID === q.ID; }).sort(function (a, b) { return a.Line - b.Line; });
+  const today = today_();
+  const res = docSave_(user, {
+    type: 'Invoice', clientId: q.ClientID, date: today, dueDate: addDays_(today, parseInt(s.DefaultDueDays, 10) || 14),
+    subject: q.Subject, discountType: q.DiscountPct > 0 ? 'percent' : 'nominal', discountValue: q.DiscountPct > 0 ? q.DiscountPct : q.DiscountAmt,
+    taxPct: q.TaxPct, notes: q.Notes, terms: s.DefaultTerms, status: 'Draft', sourceId: q.ID,
+    items: items.map(function (i) { return { description: i.Description, qty: i.Qty, unit: i.Unit, price: i.Price }; })
+  });
+  update_('Documents', byId_('Documents', q.ID)._row, { Status: 'Converted', UpdatedAt: nowStr_() });
+  log_(user, 'KONVERSI', q.Number + ' -> ' + res.number);
+  return res;
+}
+
+function docDelete_(user, p) {
+  const doc = byId_('Documents', p.id);
+  if (!doc) throw new Error('Dokumen tidak ditemukan.');
+  deleteWhere_('Items', 'DocID', doc.ID);
+  deleteWhere_('Payments', 'DocID', doc.ID);
+  if (doc.PdfId) { try { DriveApp.getFileById(doc.PdfId).setTrashed(true); } catch (e) { /* abaikan */ } }
+  deleteRows_('Documents', [byId_('Documents', doc.ID)._row]);
+  log_(user, 'DOKUMEN_HAPUS', doc.Number);
+  return true;
+}
+
+/* ======================================================================
+ *  PEMBAYARAN
+ * ====================================================================== */
+
+function paymentAdd_(user, p) {
+  const doc = byId_('Documents', p.docId);
+  if (!doc || doc.Type !== 'Invoice') throw new Error('Invoice tidak ditemukan.');
+  if (doc.Status === 'Cancelled') throw new Error('Invoice yang dibatalkan tidak dapat menerima pembayaran.');
+  const amount = Math.round(num_(p.amount));
+  if (amount <= 0) throw new Error('Jumlah pembayaran harus lebih dari 0.');
+  if (amount > doc.Balance) throw new Error('Jumlah melebihi sisa tagihan.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ''))) throw new Error('Tanggal pembayaran tidak valid.');
+  insert_('Payments', {
+    ID: newId_('P'), DocID: doc.ID, Date: p.date, Amount: amount, Method: String(p.method || 'Transfer Bank'),
+    Reference: String(p.reference || '').trim(), Note: String(p.note || '').trim(), CreatedBy: user.name, CreatedAt: nowStr_()
+  });
+  recalc_(doc.ID);
+  log_(user, 'PEMBAYARAN', doc.Number + ' ' + amount);
+  return true;
+}
+
+function paymentDelete_(user, p) {
+  const pay = byId_('Payments', p.id);
+  if (!pay) throw new Error('Pembayaran tidak ditemukan.');
+  deleteRows_('Payments', [pay._row]);
+  recalc_(pay.DocID);
+  log_(user, 'PEMBAYARAN_HAPUS', pay.DocID + ' ' + pay.Amount);
+  return true;
+}
+
+/* ======================================================================
+ *  PDF & EMAIL
+ * ====================================================================== */
+
+const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+function esc_(v) {
+  return String(v === undefined || v === null ? '' : v).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function br_(v) { return esc_(v).replace(/\r?\n/g, '<br>'); }
+function money_(n, sym) {
+  n = Math.round(Number(n) || 0);
+  const neg = n < 0;
+  return (neg ? '-' : '') + (sym || 'Rp') + ' ' + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+function dateId_(s) {
+  const p = String(s || '').slice(0, 10).split('-');
+  return p.length === 3 && p[1] ? (parseInt(p[2], 10) + ' ' + BULAN[parseInt(p[1], 10) - 1] + ' ' + p[0]) : '-';
+}
+function safeName_(s) { return String(s).replace(/[\\/:*?"<>|]/g, '-'); }
+
+const STATUS_ID = { Draft: 'DRAFT', Sent: 'TERKIRIM', Partial: 'DIBAYAR SEBAGIAN', Paid: 'LUNAS', Overdue: 'JATUH TEMPO', Cancelled: 'DIBATALKAN', Accepted: 'DISETUJUI', Rejected: 'DITOLAK', Converted: 'MENJADI INVOICE' };
+
+function buildPdfHtml_(doc, items, client, pays, s) {
+  const isInv = doc.Type === 'Invoice';
+  const sym = s.CurrencySymbol || 'Rp';
+  const gold = '#C9A227', dark = '#141414';
+  const logo = logoDataUri_(s);
+  const logoHtml = logo
+    ? '<img src="' + logo + '" width="92" height="92" style="width:92px;height:92px;">'
+    : '<table cellpadding="0" cellspacing="0"><tr><td width="80" height="80" align="center" bgcolor="' + gold + '" style="background:' + gold + ';color:#141414;font-size:30px;font-weight:bold;">GO</td></tr></table>';
+  const contact = [s.Address, [s.Phone, s.Email].filter(String).join('  |  '), s.Website].filter(String).map(br_).join('<br>');
+
+  const stampColor = { Paid: '#15803d', Cancelled: '#b91c1c', Overdue: '#b91c1c', Accepted: '#15803d', Rejected: '#b91c1c', Converted: '#6d28d9' }[doc.EffStatus];
+  const stamp = stampColor
+    ? '<div style="border:2px solid ' + stampColor + ';color:' + stampColor + ';font-weight:bold;font-size:13px;padding:4px 10px;display:inline-block;letter-spacing:1px;">' + (STATUS_ID[doc.EffStatus] || '') + '</div>'
+    : '';
+
+  const clientLines = [
+    '<b style="font-size:13px;">' + esc_(client.Company || client.Name || doc.ClientName) + '</b>',
+    client.Company && client.Name ? 'u.p. ' + esc_(client.Name) : '',
+    client.Address ? br_(client.Address) : '',
+    client.Phone ? 'Telp: ' + esc_(client.Phone) : '',
+    client.Email ? esc_(client.Email) : '',
+    client.NPWP ? 'NPWP: ' + esc_(client.NPWP) : ''
+  ].filter(String).join('<br>');
+
+  const metaRows = [
+    ['Nomor', '<b>' + esc_(doc.Number) + '</b>'],
+    ['Tanggal', dateId_(doc.Date)],
+    [isInv ? 'Jatuh Tempo' : 'Berlaku s/d', dateId_(doc.DueDate)]
+  ].map(function (r) {
+    return '<tr><td style="padding:2px 10px 2px 0;color:#666;" width="80">' + r[0] + '</td><td style="padding:2px 0;">' + r[1] + '</td></tr>';
+  }).join('');
+
+  const itemRows = items.map(function (it, idx) {
+    const lines = String(it.Description).split(/\r?\n/);
+    const head = '<b>' + esc_(lines[0]) + '</b>';
+    const rest = lines.slice(1).filter(String).map(function (l) { return '<br><span style="color:#555;font-size:10px;">' + esc_(l) + '</span>'; }).join('');
+    return '<tr>' +
+      '<td align="center" style="padding:8px 6px;border-bottom:1px solid #e3e3e3;vertical-align:top;">' + (idx + 1) + '</td>' +
+      '<td style="padding:8px 6px;border-bottom:1px solid #e3e3e3;vertical-align:top;">' + head + rest + '</td>' +
+      '<td align="center" style="padding:8px 6px;border-bottom:1px solid #e3e3e3;vertical-align:top;">' + esc_(it.Qty) + (it.Unit ? ' ' + esc_(it.Unit) : '') + '</td>' +
+      '<td align="right" style="padding:8px 6px;border-bottom:1px solid #e3e3e3;vertical-align:top;">' + money_(it.Price, sym) + '</td>' +
+      '<td align="right" style="padding:8px 6px;border-bottom:1px solid #e3e3e3;vertical-align:top;"><b>' + money_(it.Amount, sym) + '</b></td></tr>';
+  }).join('');
+
+  const tr = function (label, val, strong) {
+    return '<tr><td style="padding:4px 8px;' + (strong ? 'font-weight:bold;' : 'color:#555;') + '">' + label + '</td><td align="right" style="padding:4px 8px;' + (strong ? 'font-weight:bold;' : '') + '">' + val + '</td></tr>';
+  };
+  let totals = tr('Subtotal', money_(doc.Subtotal, sym));
+  if (doc.DiscountAmt > 0) totals += tr('Diskon' + (doc.DiscountPct > 0 ? ' (' + doc.DiscountPct + '%)' : ''), '- ' + money_(doc.DiscountAmt, sym));
+  if (doc.TaxAmt > 0) totals += tr('PPN (' + doc.TaxPct + '%)', money_(doc.TaxAmt, sym));
+  totals += '<tr><td style="padding:8px;background:' + dark + ';color:' + gold + ';font-weight:bold;" bgcolor="' + dark + '">TOTAL</td><td align="right" style="padding:8px;background:' + dark + ';color:' + gold + ';font-weight:bold;font-size:13px;" bgcolor="' + dark + '">' + money_(doc.Total, sym) + '</td></tr>';
+  if (isInv && doc.Paid > 0) {
+    totals += tr('Telah Dibayar', '- ' + money_(doc.Paid, sym));
+    totals += tr('Sisa Tagihan', money_(doc.Balance, sym), true);
+  }
+
+  const payInfo = (isInv && (s.BankName || s.BankAccount))
+    ? '<div style="font-weight:bold;color:' + dark + ';margin-bottom:3px;">Informasi Pembayaran</div>' +
+      '<div style="line-height:1.6;">' + esc_(s.BankName) + '<br>No. Rekening: <b>' + esc_(s.BankAccount) + '</b><br>a.n. ' + esc_(s.BankHolder) + '</div>'
+    : '';
+  const notes = doc.Notes ? '<div style="margin-top:10px;"><div style="font-weight:bold;color:' + dark + ';margin-bottom:3px;">Catatan</div><div style="line-height:1.5;">' + br_(doc.Notes) + '</div></div>' : '';
+
+  const payHtml = (isInv && pays.length)
+    ? '<div style="margin-top:14px;font-weight:bold;color:' + dark + ';">Riwayat Pembayaran</div>' +
+      '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:4px;font-size:10px;">' +
+      pays.map(function (p) {
+        return '<tr><td style="padding:3px 6px;border-bottom:1px solid #eee;" width="90">' + dateId_(p.Date) + '</td><td style="padding:3px 6px;border-bottom:1px solid #eee;">' + esc_(p.Method) + (p.Reference ? ' — ' + esc_(p.Reference) : '') + '</td><td align="right" style="padding:3px 6px;border-bottom:1px solid #eee;">' + money_(p.Amount, sym) + '</td></tr>';
+      }).join('') + '</table>'
+    : '';
+
+  const terms = doc.Terms
+    ? '<div style="margin-top:14px;font-weight:bold;color:' + dark + ';">Syarat & Ketentuan</div><div style="font-size:10px;color:#444;line-height:1.55;margin-top:3px;">' + br_(doc.Terms) + '</div>'
+    : '';
+
+  return '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>' +
+    'body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#222;margin:0;padding:0;}' +
+    'table{border-collapse:collapse;}' +
+    '</style></head><body>' +
+    '<table width="100%" cellpadding="0" cellspacing="0" bgcolor="' + dark + '" style="background:' + dark + ';"><tr>' +
+      '<td width="108" style="padding:14px 8px 14px 18px;">' + logoHtml + '</td>' +
+      '<td style="padding:14px 10px;color:#cfcfcf;font-size:10px;line-height:1.55;"><div style="color:#ffffff;font-size:16px;font-weight:bold;">' + esc_(s.CompanyName) + '</div>' +
+        (s.Tagline ? '<div style="color:' + gold + ';margin-bottom:3px;">' + esc_(s.Tagline) + '</div>' : '') + contact + (s.TaxId ? '<br>NPWP: ' + esc_(s.TaxId) : '') + '</td>' +
+      '<td align="right" valign="middle" style="padding:14px 18px;"><div style="color:' + gold + ';font-size:26px;font-weight:bold;letter-spacing:2px;">' + (isInv ? 'INVOICE' : 'PENAWARAN') + '</div></td>' +
+    '</tr></table>' +
+    '<table width="100%" cellpadding="0" cellspacing="0"><tr><td height="5" bgcolor="' + gold + '" style="background:' + gold + ';font-size:1px;line-height:5px;">&nbsp;</td></tr></table>' +
+    '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px;"><tr>' +
+      '<td width="52%" valign="top" style="padding-left:6px;"><div style="color:#888;font-size:9px;letter-spacing:1px;margin-bottom:4px;">' + (isInv ? 'DITAGIHKAN KEPADA' : 'DITUJUKAN KEPADA') + '</div><div style="line-height:1.55;">' + clientLines + '</div></td>' +
+      '<td width="48%" valign="top"><table cellpadding="0" cellspacing="0">' + metaRows + '</table><div style="margin-top:8px;">' + stamp + '</div></td>' +
+    '</tr></table>' +
+    (doc.Subject ? '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;"><tr><td bgcolor="#f5f1e3" style="background:#f5f1e3;border-left:4px solid ' + gold + ';padding:8px 12px;"><span style="color:#777;font-size:9px;letter-spacing:1px;">PROYEK / PERIHAL</span><br><b style="font-size:12px;">' + esc_(doc.Subject) + '</b></td></tr></table>' : '') +
+    '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;">' +
+      '<tr bgcolor="' + dark + '" style="background:' + dark + ';color:' + gold + ';font-size:10px;font-weight:bold;">' +
+        '<td width="30" align="center" style="padding:8px 6px;">NO</td><td style="padding:8px 6px;">DESKRIPSI</td><td width="70" align="center" style="padding:8px 6px;">QTY</td><td width="95" align="right" style="padding:8px 6px;">HARGA</td><td width="100" align="right" style="padding:8px 6px;">JUMLAH</td></tr>' +
+      itemRows + '</table>' +
+    '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;"><tr>' +
+      '<td width="52%" valign="top" style="padding:0 14px 0 6px;font-size:10px;color:#333;">' + payInfo + notes + '</td>' +
+      '<td width="48%" valign="top"><table width="100%" cellpadding="0" cellspacing="0" style="font-size:11px;">' + totals + '</table></td>' +
+    '</tr></table>' +
+    '<div style="padding:0 6px;">' + payHtml + terms + '</div>' +
+    '<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px;"><tr><td width="60%">&nbsp;</td><td align="center" style="font-size:11px;">Hormat Kami,<br><br><br><br><br><b>' + esc_(s.SignerName || s.CompanyName) + '</b>' + (s.SignerTitle ? '<br><span style="color:#666;">' + esc_(s.SignerTitle) + '</span>' : '') + '</td></tr></table>' +
+    '<div style="margin-top:20px;padding-top:8px;border-top:1px solid ' + gold + ';text-align:center;font-size:9px;color:#777;">' + esc_(s.FooterNote) + '</div>' +
+    '</body></html>';
+}
+
+function renderDoc_(docId) {
+  const doc = byId_('Documents', docId);
+  if (!doc) throw new Error('Dokumen tidak ditemukan.');
+  const s = settings_();
+  const items = table_('Items').filter(function (i) { return i.DocID === docId; }).sort(function (a, b) { return a.Line - b.Line; });
+  const client = byId_('Clients', doc.ClientID) || {};
+  const pays = table_('Payments').filter(function (x) { return x.DocID === docId; }).sort(function (a, b) { return a.Date.localeCompare(b.Date); });
+  doc.EffStatus = eff_(doc, today_());
+  return { doc: doc, client: client, s: s, html: buildPdfHtml_(doc, items, client, pays, s) };
+}
+
+function makePdf_(docId) {
+  const r = renderDoc_(docId);
+  let blob;
+  try {
+    blob = Utilities.newBlob(r.html, 'text/html', 'dokumen.html').getAs('application/pdf').setName(safeName_(r.doc.Number) + '.pdf');
+  } catch (e) {
+    throw new Error('Gagal membuat PDF: ' + (e && e.message ? e.message : e));
+  }
+  return { blob: blob, doc: r.doc, client: r.client, s: r.s };
+}
+
+/** HTML dokumen untuk pratinjau dan cetak langsung di browser. */
+function docHtml_(user, p) {
+  const r = renderDoc_(p.id);
+  return { number: r.doc.Number, type: r.doc.Type, html: r.html };
+}
+
+/** Pemeriksaan semua layanan Google yang dibutuhkan (khusus Admin). */
+function systemCheck_() {
+  const out = [];
+  const t = function (name, fn) {
+    try { out.push({ name: name, ok: true, detail: String(fn() || 'OK') }); }
+    catch (e) { out.push({ name: name, ok: false, detail: String(e && e.message ? e.message : e) }); }
+  };
+  t('Google Sheet', function () { return ss_().getName(); });
+  t('Folder dokumen di Google Drive', function () { return folder_().getName(); });
+  t('Konversi dokumen ke PDF', function () {
+    const b = Utilities.newBlob('<html><body><b>Uji PDF</b></body></html>', 'text/html', 'uji.html').getAs('application/pdf');
+    return Math.max(1, Math.round(b.getBytes().length / 1024)) + ' KB';
+  });
+  t('Simpan file ke Drive', function () {
+    const f = folder_().createFile(Utilities.newBlob('uji', 'text/plain', 'uji.txt'));
+    f.setTrashed(true);
+    return 'OK';
+  });
+  t('Kirim email', function () { return MailApp.getRemainingDailyQuota() + ' email tersisa hari ini'; });
+  return out;
+}
+
+function folder_() {
+  const s = settings_();
+  if (s.PdfFolderId) { try { return DriveApp.getFolderById(s.PdfFolderId); } catch (e) { /* buat baru */ } }
+  const f = DriveApp.createFolder((s.CompanyName || 'Gustzy Official') + ' - Dokumen');
+  setSetting_('PdfFolderId', f.getId());
+  return f;
+}
+
+function docPdf_(user, p) {
+  const r = makePdf_(p.id);
+  let file;
+  try { file = folder_().createFile(r.blob); }
+  catch (e) { throw new Error('PDF jadi, tetapi gagal disimpan ke Google Drive: ' + (e && e.message ? e.message : e)); }
+  try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { /* kebijakan domain */ }
+  if (r.doc.PdfId) { try { DriveApp.getFileById(r.doc.PdfId).setTrashed(true); } catch (e) { /* abaikan */ } }
+  update_('Documents', r.doc._row, { PdfUrl: file.getUrl(), PdfId: file.getId() });
+  log_(user, 'PDF', r.doc.Number);
+  return {
+    name: file.getName(), url: file.getUrl(),
+    downloadUrl: 'https://drive.google.com/uc?export=download&id=' + file.getId()
+  };
+}
+
+function docEmail_(user, p) {
+  const to = String(p.to || '').trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) throw new Error('Alamat email penerima tidak valid.');
+  const r = makePdf_(p.id);
+  const subject = String(p.subject || '').trim() || (r.doc.Type === 'Invoice' ? 'Invoice ' : 'Penawaran ') + r.doc.Number + ' - ' + r.s.CompanyName;
+  const message = String(p.message || '');
+  const html = '<div style="font-family:Arial,sans-serif;font-size:14px;color:#222;line-height:1.6;">' + br_(message) + '</div>';
+  const opts = { to: to, subject: subject, htmlBody: html, body: message, attachments: [r.blob], name: r.s.CompanyName };
+  if (r.s.Email) opts.replyTo = r.s.Email;
+  if (p.cc && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(p.cc).trim())) opts.cc = String(p.cc).trim();
+  try { MailApp.sendEmail(opts); }
+  catch (e) { throw new Error('Gagal mengirim email: ' + (e && e.message ? e.message : e)); }
+  if (r.doc.Status === 'Draft') update_('Documents', r.doc._row, { Status: 'Sent', UpdatedAt: nowStr_() });
+  log_(user, 'EMAIL', r.doc.Number + ' -> ' + to);
+  return true;
+}
+
+/* ======================================================================
+ *  LAPORAN
+ * ====================================================================== */
+
+function reportData_(p) {
+  const from = p.from || '0000-00-00', to = p.to || '9999-99-99';
+  const today = today_();
+  const docs = table_('Documents').filter(function (d) { return live_(d) && d.Date >= from && d.Date <= to; });
+  const ids = {};
+  docs.forEach(function (d) { ids[d.ID] = true; });
+  const pays = table_('Payments').filter(function (x) { return x.Date >= from && x.Date <= to; });
+  return { docs: docs, pays: pays, today: today };
+}
+
+function reportSummary_(user, p) {
+  const r = reportData_(p);
+  const byClient = {}, byMonth = {}, byMethod = {};
+  r.docs.forEach(function (d) {
+    const c = byClient[d.ClientName] = byClient[d.ClientName] || { name: d.ClientName, billed: 0, due: 0, count: 0 };
+    c.billed += d.Total; c.due += d.Balance; c.count++;
+    const m = byMonth[d.Date.slice(0, 7)] = byMonth[d.Date.slice(0, 7)] || { key: d.Date.slice(0, 7), billed: 0, received: 0 };
+    m.billed += d.Total;
+  });
+  r.pays.forEach(function (x) {
+    const k = x.Date.slice(0, 7);
+    const m = byMonth[k] = byMonth[k] || { key: k, billed: 0, received: 0 };
+    m.received += x.Amount;
+    byMethod[x.Method] = (byMethod[x.Method] || 0) + x.Amount;
+  });
+  const open = r.docs.filter(function (d) { return d.Balance > 0; });
+  return {
+    count: r.docs.length, billed: sum_(r.docs, 'Total'), tax: sum_(r.docs, 'TaxAmt'), discount: sum_(r.docs, 'DiscountAmt'),
+    received: sum_(r.pays, 'Amount'), outstanding: sum_(open, 'Balance'),
+    overdue: sum_(open.filter(function (d) { return eff_(d, r.today) === 'Overdue'; }), 'Balance'),
+    clients: Object.keys(byClient).map(function (k) { return byClient[k]; }).sort(function (a, b) { return b.billed - a.billed; }).slice(0, 10),
+    months: Object.keys(byMonth).sort().map(function (k) { return byMonth[k]; }),
+    methods: Object.keys(byMethod).map(function (k) { return { method: k, amount: byMethod[k] }; }).sort(function (a, b) { return b.amount - a.amount; })
+  };
+}
+
+function csvCell_(v) { return '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"'; }
+
+function reportExport_(user, p) {
+  const r = reportData_(p);
+  const head = ['Nomor', 'Tanggal', 'Jatuh Tempo', 'Klien', 'Proyek', 'Subtotal', 'Diskon', 'PPN', 'Total', 'Dibayar', 'Sisa', 'Status'];
+  const lines = [head.map(csvCell_).join(',')];
+  r.docs.sort(function (a, b) { return a.Date.localeCompare(b.Date); }).forEach(function (d) {
+    lines.push([d.Number, d.Date, d.DueDate, d.ClientName, d.Subject, d.Subtotal, d.DiscountAmt, d.TaxAmt, d.Total, d.Paid, d.Balance, eff_(d, r.today)].map(csvCell_).join(','));
+  });
+  const blob = Utilities.newBlob('\ufeff' + lines.join('\r\n'), 'text/csv', 'Laporan-Invoice-' + today_() + '.csv');
+  const file = folder_().createFile(blob);
+  log_(user, 'EKSPOR_LAPORAN', file.getName());
+  return { name: file.getName(), url: file.getUrl(), downloadUrl: 'https://drive.google.com/uc?export=download&id=' + file.getId() };
+}
+
+/* ======================================================================
+ *  PENGATURAN, LOGO, PENGGUNA, AKUN, LOG
+ * ====================================================================== */
+
+function settingsSave_(user, p) {
+  EDITABLE.forEach(function (k) {
+    if (p[k] !== undefined) setSetting_(k, String(p[k]).trim() === '' && ['TaxPct', 'DefaultDueDays', 'QuoteValidDays'].indexOf(k) > -1 ? DEFAULTS[k] : String(p[k]));
+  });
+  log_(user, 'PENGATURAN', 'Pengaturan diperbarui');
+  return publicSettings_(settings_());
+}
+
+function settingsLogo_(user, p) {
+  if (!p.data) throw new Error('File logo tidak ditemukan.');
+  const bytes = Utilities.base64Decode(p.data);
+  if (bytes.length > 1500000) throw new Error('Ukuran logo terlalu besar (maks 1,5 MB).');
+  const s = settings_();
+  const blob = Utilities.newBlob(bytes, 'image/png', 'logo-' + safeName_(s.CompanyName) + '.png');
+  const file = folder_().createFile(blob);
+  if (s.LogoFileId) { try { DriveApp.getFileById(s.LogoFileId).setTrashed(true); } catch (e) { /* abaikan */ } }
+  setSetting_('LogoFileId', file.getId());
+  log_(user, 'LOGO', 'Logo diperbarui');
+  return { logo: logoDataUri_(settings_()) };
+}
+
+function usersList_() {
+  return pub_(table_('Users')).map(function (u) { delete u.PasswordHash; delete u.Salt; return u; });
+}
+
+function adminCount_(exceptId) {
+  return table_('Users').filter(function (u) { return u.Role === 'Admin' && u.Active && u.ID !== exceptId; }).length;
+}
+
+function userSave_(user, p) {
+  const username = String(p.Username || '').trim().toLowerCase();
+  const name = String(p.Name || '').trim();
+  const role = p.Role === 'Admin' ? 'Admin' : 'Staff';
+  if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw new Error('Username 3-30 karakter (huruf kecil, angka, titik, strip, garis bawah).');
+  if (!name) throw new Error('Nama lengkap wajib diisi.');
+  const users = table_('Users');
+  const dup = users.filter(function (u) { return String(u.Username).toLowerCase() === username && u.ID !== p.ID; })[0];
+  if (dup) throw new Error('Username sudah digunakan.');
+  const active = p.Active !== false;
+  if (p.ID) {
+    const u = byId_('Users', p.ID);
+    if (!u) throw new Error('Pengguna tidak ditemukan.');
+    if ((u.Role === 'Admin' && (role !== 'Admin' || !active)) && adminCount_(u.ID) === 0) throw new Error('Minimal harus ada satu Admin aktif.');
+    const patch = { Username: username, Name: name, Email: String(p.Email || '').trim(), Role: role, Active: active };
+    if (p.password) {
+      if (String(p.password).length < 6) throw new Error('Password minimal 6 karakter.');
+      patch.Salt = Utilities.getUuid();
+      patch.PasswordHash = hash_(String(p.password), patch.Salt);
+    }
+    update_('Users', u._row, patch);
+    CacheService.getScriptCache().remove('UC_' + u.ID);
+    log_(user, 'PENGGUNA_UBAH', username);
+    return { ID: u.ID };
+  }
+  if (!p.password || String(p.password).length < 6) throw new Error('Password minimal 6 karakter.');
+  const salt = Utilities.getUuid();
+  const id = newId_('U');
+  insert_('Users', {
+    ID: id, Username: username, Name: name, Email: String(p.Email || '').trim(), Role: role,
+    PasswordHash: hash_(String(p.password), salt), Salt: salt, Active: active, CreatedAt: nowStr_(), LastLogin: ''
+  });
+  log_(user, 'PENGGUNA_BARU', username);
+  return { ID: id };
+}
+
+function userDelete_(user, p) {
+  const u = byId_('Users', p.id);
+  if (!u) throw new Error('Pengguna tidak ditemukan.');
+  if (u.ID === user.id) throw new Error('Anda tidak dapat menghapus akun yang sedang digunakan.');
+  if (u.Role === 'Admin' && adminCount_(u.ID) === 0) throw new Error('Minimal harus ada satu Admin aktif.');
+  deleteRows_('Users', [u._row]);
+  CacheService.getScriptCache().remove('UC_' + u.ID);
+  log_(user, 'PENGGUNA_HAPUS', u.Username);
+  return true;
+}
+
+function accountPassword_(user, p) {
+  const u = byId_('Users', user.id);
+  if (!u) throw new Error('Pengguna tidak ditemukan.');
+  if (hash_(String(p.oldPassword || ''), u.Salt) !== u.PasswordHash) throw new Error('Password lama salah.');
+  const np = String(p.newPassword || '');
+  if (np.length < 6) throw new Error('Password baru minimal 6 karakter.');
+  if (np === 'admin' || np.toLowerCase() === String(u.Username).toLowerCase()) throw new Error('Password baru terlalu mudah ditebak.');
+  const salt = Utilities.getUuid();
+  update_('Users', u._row, { Salt: salt, PasswordHash: hash_(np, salt) });
+  log_(user, 'GANTI_PASSWORD', '');
+  return true;
+}
+
+function logsList_() {
+  return pub_(table_('Logs')).reverse().slice(0, 300);
+}
+

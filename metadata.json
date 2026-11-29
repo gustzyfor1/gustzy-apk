@@ -1,0 +1,6 @@
+{
+  "name": "GUSTZY OFFICIAL SYSTEM",
+  "description": "Sistem terpadu untuk menampilkan, meninjau, dan mengelola situs web dengan tampilan bersih, terstruktur, dan responsif.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
